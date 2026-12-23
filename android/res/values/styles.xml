@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="canvas">#f3f5f9</color>
+    <color name="mark">#2156c9</color>
+    <color name="nav">#17305c</color>
+    <color name="icon">#2156c9</color>
+    <style name="Partpit" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:colorPrimary">#2156c9</item>
+        <item name="android:colorAccent">#2156c9</item>
+        <item name="android:statusBarColor">@color/canvas</item>
+        <item name="android:navigationBarColor">@color/canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

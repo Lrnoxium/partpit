@@ -1,0 +1,242 @@
+/* Telefon düzeni. Masaüstüyle aynı renkler ve parçalar; listeler kenardan kenara, işler başparmağın altında. */
+@media (hover: none) {
+  * { -webkit-tap-highlight-color: transparent }
+  .btn.primary:active { background: color-mix(in srgb, var(--accent) 84%, var(--ink)) }
+  .btn.quiet:active, .page-head .btn:not(.primary):active { background: color-mix(in srgb, var(--ink) 11%, transparent) }
+  .cards li:has(> a:active), .file-main:active, .project:active, .strip a:active, .bars a:active, .open-projects a:active { background: var(--sunken) }
+  .menu button:active { background: var(--accent-soft) }
+  .chip:active { background: var(--accent-soft) }
+}
+
+@media (max-width: 680px) {
+  body { font-size: 15px }
+  h2 { font-size: 17px }
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto }
+  .page { padding: 8px 16px 32px; gap: 14px }
+
+  /* dokunma boyları */
+  .btn { min-height: 44px; height: auto; padding: 8px 15px; border-radius: 9px; font-size: 15px }
+  .btn.only { width: 44px; padding: 0 }
+  .btn.small { min-height: 40px; height: auto; padding: 6px 12px; font-size: 14.5px }
+  .btn.small.only { width: 40px; padding: 0 }
+  input[type='text'], input[type='date'], select { height: 46px; border-radius: 9px; font-size: 16px }
+  textarea { font-size: 16px; border-radius: 9px; resize: none; field-sizing: content }
+  .field { gap: 6px }
+  .field > label, legend { font-size: 14px }
+  .hint { font-size: 14px }
+  small { font-size: 13.4px }
+  .stepper { width: 118px; height: 42px; grid-template-columns: 39px 1fr 39px; border-radius: 9px }
+  .stepper.big { width: 142px; height: 44px; grid-template-columns: 45px 1fr 45px }
+  .stepper input { height: 100%; font-size: 16px; border-radius: 0 }
+  .segmented { border-radius: 10px }
+  .segmented button { height: 38px; border-radius: 8px }
+  .menu { min-width: 236px; border-radius: 12px }
+  .menu button { height: 47px; font-size: 15.5px }
+  .check { padding: 6px 0 }
+  .check input { width: 21px; height: 21px; margin-top: 0 }
+
+  /* alt menü */
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px 5px; background: var(--nav) }
+  :root[data-klavye] .tabs { display: none }
+  .tabs a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0; color: rgb(255 255 255 / .76); font-size: 12.4px; font-weight: 560; border-radius: 10px }
+  .tabs a i { position: relative; display: grid; place-items: center; width: 58px; height: 30px; border-radius: 15px }
+  .tabs a[aria-current] { color: #fff; font-weight: 640 }
+  .tabs a[aria-current] i { background: rgb(255 255 255 / .19) }
+  .tabs a:focus-visible { outline-color: #fff; outline-offset: -2px }
+  .tabs .pill { position: absolute; top: -3px; left: 33px; right: auto; margin: 0; min-width: 20px; height: 20px; line-height: 20px; padding: 0 5px; font-size: 12.4px; font-style: normal; text-align: center }
+
+  /* sayfa başlığı */
+  .page-head { gap: 8px; min-height: 48px }
+  .page-head h1 { font-size: 25px; margin-right: auto }
+  .page-head > .grow { display: none }
+  .page-head .search { order: 3; flex: 1 1 100%; max-width: none; margin: 0 }
+  .p-malzemeler .page-head .search { flex-basis: calc(100% - 160px); min-width: 120px }
+  .page-head .pick { order: 4 }
+  .page-head .segmented { order: 5 }
+  .page-head .segmented button { font-size: 0; gap: 0; padding: 0 10px }
+  .search input { height: 44px; padding: 0 40px 0 38px }
+  .search > .icon { left: 12px; top: 13.5px }
+  .search button { width: 38px; height: 38px; right: 3px; top: 3px }
+  .pick { position: relative; background: var(--surface) }
+  .pick select { position: absolute; inset: 0; height: 100%; opacity: 0; padding: 0 }
+  .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+  .link-line { display: flex; align-items: center; gap: 6px; margin-top: -14px; font-size: 13.8px; color: var(--ink-3); width: fit-content }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .back { font-size: 15px; padding: 8px 12px 8px 0; margin: 0 0 -14px }
+  .lead { margin-top: -6px }
+
+  /* kenardan kenara yüzeyler */
+  .block, .strip, .cards, .cart-lines, .spend-form { margin-inline: -16px; border-inline: 0; border-radius: 0 }
+  .block.pad { padding: 16px }
+  .sub { padding: 8px 16px 6px; min-height: 50px }
+  .sheet .sub { padding: 0; min-height: 44px }
+  .sheet .moves li { padding-inline: 0 }
+  .sub > a { padding: 8px 0 8px 12px }
+  .hint.pad { padding: 12px 16px 16px }
+  .cols { gap: 12px }
+  .cols > div { display: contents }
+  .s-low { order: 1 } .s-open { order: 2 } .s-log { order: 3 } .s-value { order: 4 }
+
+  .strip { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line) }
+  .strip > * { background: var(--surface); border: 0; padding: 11px 16px 12px }
+  .strip dd { font-size: 21px }
+  .hero-strip .hero { grid-column: 1 / -1; padding-block: 14px 15px }
+  .hero-strip .hero dd { font-size: clamp(36px, 11.4vw, 48px) }
+  .hero-strip > :not(.hero) dd { font-size: 25px }
+  .bars { padding: 0 8px 12px }
+  .bars a { grid-template: 'i n v' auto 'i b b' auto / 30px minmax(0, 1fr) auto; gap: 5px 11px; height: auto; padding: 8px }
+  .bars .icon, .bars .catmark { grid-area: i; align-self: center; width: 30px !important; height: 30px !important } .bar-name { grid-area: n } .bar-value { grid-area: v } .bars .bar { grid-area: b; height: 9px }
+  .bars-rest { padding: 8px 8px 2px 49px }
+  .low li { padding-right: 6px; gap: 10px }
+  .low li:last-child .tile { border-radius: 0 }
+  .open-projects a { padding: 12px 16px }
+  .open-projects li:last-child a { border-radius: 0 }
+  .moves li { padding: 9px 16px }
+  .steps { grid-template-columns: 1fr }
+  .steps li { display: grid; grid-template-columns: 26px 1fr; column-gap: 8px; padding: 13px 16px; border-left: 0; border-top: 1px solid var(--line) }
+  .steps li:first-child { border-top: 0 }
+  .steps li::before { grid-row: 1 / 3 }
+  .empty { padding: 36px 4px 48px }
+
+  /* süzgeçler tek sırada kayar */
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; overscroll-behavior-x: contain }
+  .chip { flex: none; height: 40px; padding: 0 13px; border-radius: 9px; font-size: 14.6px }
+  .page > .segmented { max-width: calc(100% + 32px); margin-inline: -16px; border-radius: 0; background: none; padding: 0 16px; overflow-x: auto; scrollbar-width: none }
+  .page > .segmented button { flex: none; border: 1px solid var(--line); background: var(--surface); height: 40px }
+  .page > .segmented [aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: none }
+  .filters { display: grid; grid-template-columns: 1fr 1fr }
+  .filters select { width: 100%; max-width: none; height: 44px; font-size: 15px }
+  .filters select:nth-of-type(3), .filters .chip, .sums { grid-column: 1 / -1 }
+  .filters .grow { display: none }
+  .filters .chip { justify-content: space-between }
+  .sums { display: flex; flex-wrap: wrap; gap: 2px 16px }
+  .sums i { display: none }
+
+  /* malzeme satırları */
+  .cards { background: var(--surface); border-block: 1px solid var(--line) }
+  .block > .cards { margin: 0; border-bottom: 0 }
+  .cards li { display: flex; align-items: center; gap: 2px; min-height: 68px; padding-right: 8px; border-top: 1px solid var(--line) }
+  .cards li:first-child { border-top: 0 }
+  .cards li > a:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; color: var(--ink) }
+  .cards .tile { align-self: stretch; height: auto !important; min-height: 68px }
+  .cards .two-line { flex: 1; padding-block: 8px; gap: 2px }
+  .cards .two-line > b, .cards .two-line > .strong { font-size: 15.6px; line-height: 1.24; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
+  .cards .btn { color: var(--accent) }
+  .cards .picked { background: var(--accent-soft) }
+  .card-qty { display: grid; justify-items: end; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums }
+  .card-qty b { font-size: 18.5px }
+  .card-qty .badge { font-size: 12px; margin-top: 2px }
+  .card-cart { display: grid; justify-items: center; gap: 1px; padding: 6px 0 4px 10px }
+  .card-cart small { font-size: 12.4px }
+  .uses-cards li { gap: 10px }
+  .uses-cards .btn { margin-left: -4px }
+  .drawers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .drawer .tile { height: 116px !important }
+  .drawer .label { padding: 9px 10px 4px }
+  .drawer .label b { font-size: 15px }
+  .drawer-foot { padding: 4px 8px 8px 10px; flex-wrap: wrap }
+  .drawer-foot .btn { padding-inline: 10px }
+  .cartbar { align-self: stretch; bottom: 10px; margin-inline: -4px }
+  .cartbar > span { flex: 1; min-width: 0 }
+
+  /* sepet */
+  .cart { gap: 12px }
+  .cart-lines li { grid-template: 'tile text text' auto 'tile step cost' auto / 56px auto minmax(0, 1fr); gap: 8px 12px; padding: 10px 16px 12px 0 }
+  .cart-lines .tile { grid-area: tile; align-self: stretch; height: auto !important; margin-block: -10px -12px }
+  .cart-lines .two-line { grid-area: text }
+  .cart-lines .stepper { grid-area: step }
+  .cart-lines .line-cost { grid-area: cost }
+  .cart-lines .line-cost b { font-size: 16px }
+  .spend-form { padding: 16px }
+  .spend-btn { min-height: 52px; font-size: 17px }
+
+  /* projeler */
+  .projects { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .project-tiles:empty { display: none }
+  .project-desc { min-height: 0 }
+  .project-desc:empty { display: none }
+  .project-head h1 { flex: 1 1 calc(100% - 52px); margin: 0 }
+  .project-head .menu-wrap { align-self: flex-start; margin: -4px -8px 0 0 }
+  .project-head .status-select { order: 1; flex: 1 1 130px }
+  .project-head .btn.primary { order: 2; flex: 1 1 auto }
+  .status-select { height: 44px; font-size: 15px }
+  .notes { border-radius: 0; padding: 14px 16px; min-height: 130px }
+
+  /* dosyalar */
+  .files { grid-template-columns: minmax(0, 1fr); gap: 12px }
+  .folder-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -8px -8px 0 }
+  .file-rows li, .sheet .file-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px; padding-right: 6px }
+  .file-main { padding-block: 10px }
+  .file-thumb { width: 46px; height: 46px }
+
+  /* pencereler: formlar alttan, ayrıntı ve önizleme tam ekran */
+  .dialog { width: 100vw }
+  .dialog.modal { margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: calc(100dvh - 18px) }
+  .dialog-head { padding: 10px 8px 8px 18px }
+  .dialog-body { padding: 6px 18px 20px; overscroll-behavior: contain }
+  .dialog-foot { padding: 10px 14px 12px }
+  .dialog-foot .btn { flex: 1 1 auto; padding-inline: 10px }
+  .dialog.sheet, .dialog.full { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0 }
+  .dialog.full .dialog-head { gap: 0 }
+  .dialog.full .dialog-head h2 { font-size: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  .dialog.full .dialog-body { padding: 0; background: var(--sunken) }
+  .preview img, .preview video { max-height: calc(100dvh - 70px); border-radius: 0 }
+  .preview pre { border-radius: 0; font-size: 13px }
+  .preview > .hint { padding: 20px }
+  .sheet-top .row .btn:not(.only) { flex: 1 }
+  .in-cart { flex: 1 }
+  .in-cart .stepper { height: 44px; width: 136px; grid-template-columns: 44px 1fr 44px }
+  .facts dt { font-size: 13.6px }
+
+  /* malzeme formu: önce ad, sonra fotoğraf */
+  .item-form .form-main { display: contents }
+  .item-form > * { order: 3 }
+  .item-form .form-main > .form-grid { order: 0 }
+  .item-form > .kinds { order: 1 }
+  .form-main .photobox { order: 2; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 12px }
+  .photo-pick { width: 116px; height: 96px; grid-row: 1 / 3 }
+  .photo-pick .icon:first-child { zoom: .8 }
+  .photo-pick .own { display: none }
+  .photo-from { display: grid; gap: 8px; align-content: start }
+  .photobox > .link { padding: 4px 0; justify-self: start }
+  .form-grid, .form-grid.three { grid-template-columns: 1fr 1fr; gap: 14px 12px }
+  .form-grid .two { grid-column: 1 / -1 }
+  .priced { grid-template-columns: 1fr 1fr; gap: 12px; margin-inline: -18px; border-radius: 0; padding: 14px 18px }
+  .suggest { display: flex; gap: 6px; overflow-x: auto; padding-top: 7px; scrollbar-width: none }
+  .suggest button { flex: none; height: 38px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink-2); font-size: 14.4px }
+  .kind-tiles { grid-template: repeat(2, auto) / none; grid-auto-flow: column; grid-auto-columns: 104px; gap: 8px; overflow-x: auto; margin-inline: -18px; padding-inline: 18px; scrollbar-width: none; overscroll-behavior-x: contain }
+  .kind { font-size: 13.4px; padding: 7px 4px 8px }
+  .kind > img, .kind > .catmark { width: 72px !important; height: 72px !important }
+  .kinds legend { font-weight: 560 }
+  .spec-grid { grid-template-columns: 1fr 1fr; gap: 12px }
+  .spec > span:first-child { font-size: 14px }
+  .spec-text .btn { width: 40px; height: 42px }
+  .spec-text input { padding-right: 42px }
+  .add-spec { padding: 8px 0 }
+  .symbols { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)) }
+  .symbols label { height: 48px }
+
+  /* ayarlar */
+  .settings { gap: 12px }
+  .setting { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 0 }
+  .setting .btn, .setting .segmented { align-self: flex-start }
+  .swatches { gap: 14px }
+  .swatches i { width: 38px; height: 38px; border-radius: 9px }
+  .cats { grid-template-columns: minmax(0, 1fr) }
+  .cats li { min-height: 50px }
+  .link-start { margin-top: 14px }
+  .link-peer { grid-template-columns: 40px minmax(0, 1fr) auto }
+
+  /* bildirimler alt menünün üstünde */
+  .toasts { inset: auto 0 78px; width: calc(100vw - 24px); max-width: none }
+  .toast { width: 100%; border-radius: 11px }
+  .toast > span { flex: 1 }
+  .toast button { height: 40px }
+  .toast .close { width: 40px; display: grid; place-items: center }
+  .toast.upload > div { width: 100% }
+}
+
+@media (max-width: 680px) and (prefers-reduced-motion: no-preference) {
+  .dialog.sheet[open], .dialog.modal[open] { animation: rise .2s cubic-bezier(.2, .7, .3, 1) }
+  @keyframes rise { from { transform: translateY(40px); opacity: 0 } }
+}

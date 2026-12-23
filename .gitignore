@@ -1,0 +1,11 @@
+ui/node_modules
+ui/dist
+cikti
+paket
+packaging/build
+*.syso
+android/build
+android/anahtar
+__pycache__
+*.p12
+parola.txt
