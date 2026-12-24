@@ -3,7 +3,10 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 type CartLine struct {
@@ -50,7 +53,7 @@ func (s *Store) SetCart(itemID int64, qty float64) error {
 			return conflict("%s stokta kalmadı.", it.Name)
 		}
 		if qty > it.Qty {
-			return conflict("%s için stokta %s %s var.", it.Name, fmtQty(it.Qty), it.Unit)
+			return conflict("%s için stokta %s %s var.", it.Name, fmtQty(it.Qty), dil.Unit(it.Unit))
 		}
 		_, err = tx.Exec(`INSERT INTO cart(item_id,qty,added_at) VALUES(?,?,?) ON CONFLICT(item_id) DO UPDATE SET qty=excluded.qty`, itemID, qty, now())
 		return err
@@ -103,7 +106,7 @@ func (s *Store) Spend(in SpendInput) (SpendResult, error) {
 				return err
 			}
 			if it.Qty < c.Qty {
-				short = append(short, it.Name+" (stokta "+fmtQty(it.Qty)+", sepette "+fmtQty(c.Qty)+")")
+				short = append(short, it.Name+fmt.Sprintf(dil.T(" (stokta %s, sepette %s)"), fmtQty(it.Qty), fmtQty(c.Qty)))
 			}
 			lines = append(lines, line{it, c.Qty})
 		}

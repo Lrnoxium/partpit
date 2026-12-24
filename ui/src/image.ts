@@ -1,6 +1,7 @@
 // Fotoğraf küçültme: küçük resimler burada üretilir ki listeler hızlı açılsın.
 
 import { ApiError } from './api.ts'
+import { T } from './dil.ts'
 
 async function load(blob: Blob): Promise<{ src: CanvasImageSource; w: number; h: number; close(): void }> {
   try {
@@ -42,6 +43,6 @@ export const makeThumb = (f: Blob) => scale(f, 360, 'image/webp', 0.8).catch(() 
 
 /** Malzeme fotoğrafı: telefon fotoğrafını makul boyuta indirir. */
 export async function shrinkPhoto(blob: Blob) {
-  const full = await scale(blob, 1400, 'image/webp', 0.86).catch(() => { throw new ApiError('Bu görsel açılamadı. JPG ya da PNG dene.') })
+  const full = await scale(blob, 1400, 'image/webp', 0.86).catch(() => { throw new ApiError(T('Bu görsel açılamadı. JPG ya da PNG dene.')) })
   return { full, thumb: await makeThumb(full), name: 'foto.webp' }
 }

@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from 'preact/hooks'
 import { del, post, put } from '../api.ts'
 import type { ID, Item, ItemInput } from '../api.ts'
-import { fold, isoDay, money, parseNum, plain, qty as fq } from '../fmt.ts'
+import { T, unitKey, unitName } from '../dil.ts'
+import { currency, fold, isoDay, money, parseNum, plain, qty as fq } from '../fmt.ts'
 import { buildName, groupOf, guess, KINDS, readSpecs } from '../catalog.ts'
 import type { Kind, Specs } from '../catalog.ts'
 import { Icon, Symbol } from '../icons.tsx'
 import type { Photo } from '../photos.ts'
-import { catById, categories, items, kindOf, known, narrow, onPhone, openItem, savePhoto, toast, errText, refresh } from '../store.ts'
+import { catById, categories, catName, errText, items, kindOf, known, narrow, onPhone, openItem, refresh, savePhoto, toast } from '../store.ts'
 import { ask, Btn, Dialog, Field, FileButton, fileUrl, openDialog, photoUrl, Suggest, Text } from '../ui.tsx'
 import { KindBox } from './kindbox.tsx'
 import { stockDialog } from './stockform.tsx'
@@ -25,7 +26,7 @@ function blank(item: Item | undefined, preset: Preset = {}) {
     type: kind?.id ?? '',
     specs: { ...(kind && !item?.type ? readSpecs(kind, item?.name ?? preset.name ?? '') : {}), ...Object.fromEntries(all.filter(([l]) => own.has(l))) } as Record<string, string>,
     extra: all.filter(([l]) => !own.has(l)) as Specs,
-    name: item?.name ?? preset.name ?? '', categoryId: item ? item.categoryId : preset.categoryId ?? catFor(kind?.base), partNo: item?.partNo ?? '', qty: item ? plain(item.qty) : '', unit: item?.unit ?? 'adet',
+    name: item?.name ?? preset.name ?? '', categoryId: item ? item.categoryId : preset.categoryId ?? catFor(kind?.base), partNo: item?.partNo ?? '', qty: item ? plain(item.qty) : '', unit: unitName(item?.unit ?? 'adet'),
     price: item ? plain(item.unitPrice, 4) : '', total: item ? plain(item.qty * item.unitPrice, 2) : '', minQty: item?.minQty ? plain(item.minQty) : '',
     location: item?.location ?? '', supplier: item?.supplier ?? '', link: item?.link ?? preset.link ?? '', notes: item?.notes ?? '', recordedOn: item?.recordedOn ?? isoDay(),
   }
@@ -110,16 +111,16 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
     const e: typeof errors = {}
     const num = (k: 'qty' | 'price' | 'minQty', what: string) => {
       const n = parseNum(f[k])
-      if (n === null || (n ?? 0) < 0) e[k] = `${what} anlaşılamadı. Örnek: 12 ya da 12,5`
+      if (n === null || (n ?? 0) < 0) e[k] = T('{what} anlaşılamadı. Örnek: 12 ya da 12,5', { what })
       return n ?? 0
     }
-    if (!f.name.trim()) e.name = 'Malzemenin adını yaz.'
-    const qty = num('qty', 'Miktar')
-    if (parseNum(f.qty) === undefined) e.qty = 'Kaç tane olduğunu yaz. Henüz yoksa 0 yaz.'
-    let unitPrice = num('price', 'Fiyat')
-    const minQty = num('minQty', 'Kritik stok')
-    if (f.unit.trim() === 'adet' && !e.qty && !Number.isInteger(qty)) e.qty = 'Adet tam sayı olmalı.'
-    if (!f.recordedOn) e.recordedOn = 'Kayıt tarihini seç.'
+    if (!f.name.trim()) e.name = T('Malzemenin adını yaz.')
+    const qty = num('qty', T('Miktar'))
+    if (parseNum(f.qty) === undefined) e.qty = T('Kaç tane olduğunu yaz. Henüz yoksa 0 yaz.')
+    let unitPrice = num('price', T('Fiyat'))
+    const minQty = num('minQty', T('Kritik stok'))
+    if (unitKey(f.unit.trim()) === 'adet' && !e.qty && !Number.isInteger(qty)) e.qty = T('Adet tam sayı olmalı.')
+    if (!f.recordedOn) e.recordedOn = T('Kayıt tarihini seç.')
     // Toplam elle yazıldıysa yuvarlanmamış birim fiyatı sakla
     const total = parseNum(f.total)
     if (lead.current === 'total' && total != null && qty > 0) unitPrice = total / qty
@@ -128,7 +129,7 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
     if (Object.keys(e).length) return null
     const kind = KINDS.get(f.type)
     const specs = [...(kind?.fields ?? []).map((x): [string, string] => [x.label, f.specs[x.label] ?? '']), ...f.extra].filter(([l, v]) => l.trim() && v.trim())
-    return { type: f.type, specs, name: f.name, categoryId: f.categoryId, partNo: f.partNo, qty, unit: f.unit, minQty, unitPrice, location: f.location, supplier: f.supplier, link: f.link, notes: f.notes, recordedOn: f.recordedOn }
+    return { type: f.type, specs, name: f.name, categoryId: f.categoryId, partNo: f.partNo, qty, unit: unitKey(f.unit), minQty, unitPrice, location: f.location, supplier: f.supplier, link: f.link, notes: f.notes, recordedOn: f.recordedOn }
   }
 
   async function save(again: boolean) {
@@ -140,9 +141,9 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
       try {
         if (photo === 'removed') await del(`/items/${saved.id}/photo`)
         else if (photo) await savePhoto(saved.id, photo.blob)
-      } catch (e) { toast(`Malzeme kaydedildi ama fotoğraf eklenemedi. ${errText(e)}`, { tone: 'error' }) }
+      } catch (e) { toast(T('Malzeme kaydedildi ama fotoğraf eklenemedi. {error}', { error: errText(e) }), { tone: 'error' }) }
       await refresh()
-      toast(item ? `${saved.name} güncellendi.` : `${saved.name} kaydedildi.`)
+      toast(item ? T('{name} güncellendi.', { name: saved.name }) : T('{name} kaydedildi.', { name: saved.name }))
       if (!again) return close()
       // Aynı alışverişten sıradakini girmek kolay olsun: kategori, elle seçilen tür, konum, satıcı ve tarih kalır.
       const next: Form = { ...blank(undefined, { categoryId: input.categoryId ?? undefined }), type: chosen.current.kind ? f.type : '', unit: f.unit, location: f.location, supplier: f.supplier, recordedOn: f.recordedOn }
@@ -164,7 +165,7 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
 
   const dirty = () => JSON.stringify(f) !== start.current || photo !== null
   async function leave() {
-    if (!dirty() || (await ask({ title: 'Kaydetmeden çık?', text: 'Yazdıkların kaydedilmeyecek.', action: 'Kaydetmeden çık', danger: true }))) close()
+    if (!dirty() || (await ask({ title: T('Kaydetmeden çık?'), text: T('Yazdıkların kaydedilmeyecek.'), action: T('Kaydetmeden çık'), danger: true }))) close()
   }
   const pick = (b: Blob | undefined | null) => { if (b?.type.startsWith('image/')) setPhoto({ blob: b, url: URL.createObjectURL(b) }) }
   const shown = photo && photo !== 'removed' ? photo.url : photo !== 'removed' && item?.photoId ? fileUrl({ id: item.photoId }) : null
@@ -172,26 +173,26 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
   const q = parseNum(f.qty), u = parseNum(f.price)
 
   return (
-    <Dialog title={item ? 'Malzemeyi düzenle' : 'Malzeme ekle'} width={720} onClose={leave} footer={<>
-      {(item || !narrow.value) && <Btn onClick={leave}>Vazgeç</Btn>}
-      {!item && <Btn disabled={busy} onClick={() => save(true)}>Kaydet, yenisini ekle</Btn>}
-      <Btn kind="primary" type="submit" form="item-form" disabled={busy}>Kaydet</Btn>
+    <Dialog title={item ? T('Malzemeyi düzenle') : T('Malzeme ekle')} width={720} onClose={leave} footer={<>
+      {(item || !narrow.value) && <Btn onClick={leave}>{T('Vazgeç')}</Btn>}
+      {!item && <Btn disabled={busy} onClick={() => save(true)}>{T('Kaydet, yenisini ekle')}</Btn>}
+      <Btn kind="primary" type="submit" form="item-form" disabled={busy}>{T('Kaydet')}</Btn>
     </>}>
       <form ref={formRef} id="item-form" class="form item-form" noValidate onSubmit={e => { e.preventDefault(); save(false) }}
         onPaste={e => { const im = [...(e.clipboardData?.files ?? [])].find(x => x.type.startsWith('image/')); if (im) { e.preventDefault(); pick(im) } }}>
         <div class="form-main">
           <PhotoBox url={shown} general={KINDS.get(f.type)?.photo ?? groupOf(cat?.base)?.photo} symbol={cat?.icon ?? 'box'} onPick={pick} onRemove={() => setPhoto(item?.photoId ? 'removed' : null)} />
           <div class="form-grid">
-            <Field label="Malzemenin adı" error={errors.name} class="wide" hint={twin && <>Bu adda bir malzeme zaten var, stokta {fq(twin.qty)} {twin.unit}. <button type="button" class="link" onClick={() => { close(); openItem(twin.id); stockDialog(twin) }}>Ona stok ekle</button></>}>
-              {id => <Text id={id} ref={nameRef} data-autofocus={!narrow.value || undefined} value={f.name} onText={name => set({ name })} placeholder="Örneğin 10 kΩ direnç 1/4 W" maxLength={160} aria-invalid={!!errors.name} />}
+            <Field label={T('Malzemenin adı')} error={errors.name} class="wide" hint={twin && <>{T('Bu adda bir malzeme zaten var, stokta {qty} {unit}.', { qty: fq(twin.qty), unit: unitName(twin.unit) })} <button type="button" class="link" onClick={() => { close(); openItem(twin.id); stockDialog(twin) }}>{T('Ona stok ekle')}</button></>}>
+              {id => <Text id={id} ref={nameRef} data-autofocus={!narrow.value || undefined} value={f.name} onText={name => set({ name })} placeholder={T('Örneğin 10 kΩ direnç 1/4 W')} maxLength={160} aria-invalid={!!errors.name} />}
             </Field>
-            <Field label="Kategori">
+            <Field label={T('Kategori')}>
               {id => <select id={id} value={f.categoryId ?? ''} onChange={e => { chosen.current.category = !!e.currentTarget.value; set({ categoryId: Number(e.currentTarget.value) || null }) }}>
-                <option value="">Kategorisiz</option>
-                {categories.value.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                <option value="">{T('Kategorisiz')}</option>
+                {categories.value.map(c => <option key={c.id} value={c.id}>{catName(c)}</option>)}
               </select>}
             </Field>
-            <Field label="Parça no veya model">{id => <Text id={id} value={f.partNo} onText={partNo => set({ partNo })} placeholder="1N4007, SG90…" />}</Field>
+            <Field label={T('Parça no veya model')}>{id => <Text id={id} value={f.partNo} onText={partNo => set({ partNo })} placeholder="1N4007, SG90…" />}</Field>
           </div>
         </div>
 
@@ -201,21 +202,21 @@ function ItemForm({ item, preset, close }: { item?: Item; preset?: Preset; close
           onSpecs={specs => set({ specs })} onExtra={extra => set({ extra })} />
 
         <fieldset class="priced">
-          <legend>Miktar ve alış fiyatı</legend>
-          <Field label="Miktar" error={errors.qty}>{id => <Text id={id} inputMode="decimal" class="num" value={f.qty} onText={qty => set({ qty })} aria-invalid={!!errors.qty} />}</Field>
-          <Field label="Birim">{id => <Suggest id={id} value={f.unit} onText={unit => set({ unit })} options={[...new Set([...UNITS, ...known('unit')])]} />}</Field>
-          <Field label="Birim fiyat (₺)" error={errors.price}>{id => <Text id={id} inputMode="decimal" class="num" value={f.price} onText={price => set({ price })} aria-invalid={!!errors.price} />}</Field>
-          <Field label="Toplam ödenen (₺)">{id => <Text id={id} inputMode="decimal" class="num" value={f.total} onText={total => set({ total })} />}</Field>
-          <p class="hint span">{q && u ? `${fq(q)} ${f.unit} için ${money(lead.current === 'total' ? parseNum(f.total) ?? 0 : q * u)}. ` : ''}Birim fiyatı ya da toplam tutarı yaz, diğeri hesaplanır.</p>
+          <legend>{T('Miktar ve alış fiyatı')}</legend>
+          <Field label={T('Miktar')} error={errors.qty}>{id => <Text id={id} inputMode="decimal" class="num" value={f.qty} onText={qty => set({ qty })} aria-invalid={!!errors.qty} />}</Field>
+          <Field label={T('Birim')}>{id => <Suggest id={id} value={f.unit} onText={unit => set({ unit })} options={[...new Set([...UNITS, ...known('unit')])].map(unitName)} />}</Field>
+          <Field label={T('Birim fiyat ({currency})', { currency: currency.value })} error={errors.price}>{id => <Text id={id} inputMode="decimal" class="num" value={f.price} onText={price => set({ price })} aria-invalid={!!errors.price} />}</Field>
+          <Field label={T('Toplam ödenen ({currency})', { currency: currency.value })}>{id => <Text id={id} inputMode="decimal" class="num" value={f.total} onText={total => set({ total })} />}</Field>
+          <p class="hint span">{q && u ? T('{qty} {unit} için {total}.', { qty: fq(q), unit: f.unit, total: money(lead.current === 'total' ? parseNum(f.total) ?? 0 : q * u) }) + ' ' : ''}{T('Birim fiyatı ya da toplam tutarı yaz, diğeri hesaplanır.')}</p>
         </fieldset>
 
         <div class="form-grid three">
-          <Field label="Kayıt tarihi" error={errors.recordedOn}>{id => <input id={id} type="date" value={f.recordedOn} max="2099-12-31" onInput={e => set({ recordedOn: e.currentTarget.value })} />}</Field>
-          <Field label="Konum">{id => <Suggest id={id} value={f.location} onText={location => set({ location })} options={known('location')} placeholder="Kutu 2, çekmece B4…" />}</Field>
-          <Field label="Kritik stok" error={errors.minQty} hint="Bu miktara inince “Azalanlar”da görünür.">{id => <Text id={id} inputMode="decimal" class="num" value={f.minQty} onText={minQty => set({ minQty })} />}</Field>
-          <Field label="Satıcı">{id => <Suggest id={id} value={f.supplier} onText={supplier => set({ supplier })} options={known('supplier')} />}</Field>
-          <Field label="Ürün linki" class="two">{id => <Text id={id} value={f.link} onText={link => set({ link })} placeholder="https://" />}</Field>
-          <Field label="Not" class="wide">{id => <textarea id={id} rows={2} value={f.notes} onInput={e => set({ notes: e.currentTarget.value })} />}</Field>
+          <Field label={T('Kayıt tarihi')} error={errors.recordedOn}>{id => <input id={id} type="date" value={f.recordedOn} max="2099-12-31" onInput={e => set({ recordedOn: e.currentTarget.value })} />}</Field>
+          <Field label={T('Konum')}>{id => <Suggest id={id} value={f.location} onText={location => set({ location })} options={known('location')} placeholder={T('Kutu 2, çekmece B4…')} />}</Field>
+          <Field label={T('Kritik stok')} error={errors.minQty} hint={T('Bu miktara inince “Azalanlar”da görünür.')}>{id => <Text id={id} inputMode="decimal" class="num" value={f.minQty} onText={minQty => set({ minQty })} />}</Field>
+          <Field label={T('Satıcı')}>{id => <Suggest id={id} value={f.supplier} onText={supplier => set({ supplier })} options={known('supplier')} />}</Field>
+          <Field label={T('Ürün linki')} class="two">{id => <Text id={id} value={f.link} onText={link => set({ link })} placeholder="https://" />}</Field>
+          <Field label={T('Not')} class="wide">{id => <textarea id={id} rows={2} value={f.notes} onInput={e => set({ notes: e.currentTarget.value })} />}</Field>
         </div>
       </form>
     </Dialog>
@@ -227,14 +228,14 @@ function PhotoBox({ url, general, symbol, onPick, onRemove }: { url: string | nu
   return (
     <div class="photobox" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); e.stopPropagation(); onPick(e.dataTransfer?.files[0]) }}>
       <input ref={ref} type="file" accept="image/*" hidden onChange={e => { onPick(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} />
-      <button type="button" class="photo-pick" onClick={() => ref.current!.click()} aria-label={url ? 'Fotoğrafı değiştir' : 'Fotoğraf seç'}>
-        {url ? <img src={url} alt="" /> : general ? <><img class="general" src={photoUrl(general)} alt="" /><span class="own"><Icon name="photoPlus" size={16} /> Kendi fotoğrafın</span></> : <><Symbol name={symbol} size={44} stroke={1.2} /><span><Icon name="photoPlus" size={16} /> Fotoğraf</span></>}
+      <button type="button" class="photo-pick" onClick={() => ref.current!.click()} aria-label={url ? T('Fotoğrafı değiştir') : T('Fotoğraf seç')}>
+        {url ? <img src={url} alt="" /> : general ? <><img class="general" src={photoUrl(general)} alt="" /><span class="own"><Icon name="photoPlus" size={16} /> {T('Kendi fotoğrafın')}</span></> : <><Symbol name={symbol} size={44} stroke={1.2} /><span><Icon name="photoPlus" size={16} /> {T('Fotoğraf')}</span></>}
       </button>
       {onPhone.value && <div class="photo-from">
-        <FileButton icon="camera" accept="image/*" capture multiple={false} onFiles={f => onPick(f[0])}>Fotoğraf çek</FileButton>
-        <FileButton icon="photo" accept="image/*" multiple={false} onFiles={f => onPick(f[0])}>Galeriden seç</FileButton>
+        <FileButton icon="camera" accept="image/*" capture multiple={false} onFiles={f => onPick(f[0])}>{T('Fotoğraf çek')}</FileButton>
+        <FileButton icon="photo" accept="image/*" multiple={false} onFiles={f => onPick(f[0])}>{T('Galeriden seç')}</FileButton>
       </div>}
-      {url ? <button type="button" class="link" onClick={onRemove}>Fotoğrafı kaldır</button> : !onPhone.value && <p class="hint">Seç, sürükle ya da Ctrl+V ile yapıştır.</p>}
+      {url ? <button type="button" class="link" onClick={onRemove}>{T('Fotoğrafı kaldır')}</button> : !onPhone.value && <p class="hint">{T('Seç, sürükle ya da Ctrl+V ile yapıştır.')}</p>}
     </div>
   )
 }

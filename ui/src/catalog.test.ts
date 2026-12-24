@@ -2,7 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { buildName, CATALOG, guess, KINDS, readSpecs } from './catalog.ts'
+import { enKind, enSpec, lang } from './dil.ts'
 import { PHOTOS } from './photos.ts'
+
+lang.value = 'tr'
 
 test('katalog bütün', () => {
   assert.equal(CATALOG.length, 17)
@@ -56,4 +59,48 @@ test('özellikten ad', () => {
   assert.equal(b('led-5mm', { Boyut: '5 mm', Renk: 'Kırmızı' }), '5 mm kırmızı LED')
   assert.equal(b('role', {}), 'Röle')
   if (process.env.DOK) for (const k of KINDS.values()) console.log(k.base, '|', k.label, '|', buildName(k, Object.fromEntries(k.fields.map((f, i) => [f.label, f.options[Math.min(1 + i, f.options.length - 1)]!]))))
+})
+test('İngilizce addan tür', () => {
+  const T: [string, string][] = [
+    ['10 kΩ resistor 1/4 W', 'direnc-karbon'], ['Metal film resistor', 'direnc-metal'], ['SMD resistor 0603', 'direnc-smd'], ['SMD capacitor 100nF', 'kondansator-smd'], ['10k potentiometer', 'potansiyometre'],
+    ['100 nF ceramic capacitor', 'kondansator-seramik'], ['470 µF 25 V electrolytic capacitor', 'kondansator-elektrolitik'], ['5 mm red LED', 'led-5mm'], ['WS2812B LED strip', 'led-ws2812'], ['12 V LED strip', 'led-serit'],
+    ['1N4007 diode', 'diyot-dogrultucu'], ['Bridge rectifier 10 A', 'kopru-diyot'], ['5.1 V zener diode', 'diyot-zener'], ['SMD MOSFET', 'mosfet-smd'], ['555 timer', 'entegre-555'], ['Voltage regulator 5 V', 'regulator'],
+    ['ESP32 DevKit V1', 'esp32'], ['Soil moisture sensor', 'toprak-nem'], ['Ultrasonic distance sensor', 'hcsr04'], ['Gas sensor', 'gaz-sensoru'], ['Light sensor', 'ldr'], ['Bluetooth module', 'bluetooth'], ['SMA antenna', 'anten'],
+    ['Brushless motor 2207 1750KV', 'motor-fircasiz'], ['Stepper motor NEMA 17', 'step-motor'], ['Stepper motor driver A4988', 'surucu-step'], ['Motor driver', 'surucu-l298n'], ['DC gear motor', 'motor-reduktorlu'], ['5 inch propeller', 'pervane'], ['Cooling fan 40 mm', 'fan'],
+    ['4S battery', 'lipo'], ['6S 1300mAh 100C lipo', 'lipo'], ['9V battery', 'pil-9v'], ['AA battery', 'pil-alkalin'], ['Coin cell CR2032', 'pil-dugme'], ['Li-ion battery pack', 'li-ion-paket'], ['Power supply 12 V', 'smps'], ['Buck converter', 'dcdc'], ['Solar panel', 'gunes-paneli'],
+    ['4-channel relay module', 'role-modulu'], ['5V relay', 'role'], ['Push button', 'buton'], ['Toggle switch', 'anahtar-toggle'], ['Rocker switch', 'anahtar-rocker'], ['Limit switch', 'mikro-switch'], ['Fuse 2 A', 'sigorta'],
+    ['OLED display 0.96 inch', 'oled'], ['7-segment display', 'yedi-segment'], ['Jumper wire', 'jumper'], ['Female-to-male jumper', 'jumper'], ['Terminal block', 'klemens'], ['USB cable', 'usb-kablo'], ['Silicone wire 14 AWG', 'kablo'], ['Alligator clips', 'krokodil'],
+    ['M3x10 screw', 'vida'], ['M3 bolt', 'vida'], ['M3 hex nut', 'somun'], ['M3 standoff', 'standoff'], ['608ZZ bearing', 'rulman'], ['Heatsink', 'sogutucu'], ['Solder wire 0.8 mm', 'lehim'], ['Soldering iron', 'havya'], ['Heat shrink tubing', 'makaron'],
+    ['PLA filament', 'filament'], ['Electrical tape', 'bant'], ['Zip ties', 'kablo-bagi'], ['Thermal paste', 'termal-macun'], ['Perfboard 5x7', 'plaket'], ['Speaker 8 ohm', 'hoparlor'], ['Memory card 32 GB', 'sd-kart'], ['Multimeter', 'multimetre'], ['Current sensor', 'akim-sensoru'],
+  ]
+  assert.deepEqual(T.filter(([n, id]) => guess(n)?.id !== id).map(([n, id]) => [n, id, guess(n)?.id]), [])
+  assert.equal(guess('Wooden box'), undefined)
+})
+test('İngilizce ad ve özellikler', () => {
+  const r = (n: string, id: string) => readSpecs(KINDS.get(id)!, n)
+  // Kayda Türkçe değer yazılır; iki dilde de aynı seçenek seçili görünür
+  assert.deepEqual(r('5 mm red LED', 'led-5mm'), { Boyut: '5 mm', Renk: 'Kırmızı' })
+  assert.deepEqual(r('4.7 kΩ resistor 5%', 'direnc-karbon'), { Değer: '4,7 kΩ', Tolerans: '%5' })
+  assert.deepEqual(r('4 channel relay module 5V', 'role-modulu'), { Kanal: '4 kanal', 'Bobin gerilimi': '5 V' })
+  assert.deepEqual(r('5 inch 3-blade propeller', 'pervane'), { Çap: '5 inç', Kanat: '3 kanat' })
+  lang.value = 'en'
+  try {
+    const b = (id: string, s: Record<string, string>) => buildName(KINDS.get(id)!, s)
+    assert.equal(b('lipo', { Hücre: '4S (14,8 V)', Kapasite: '1500 mAh', Deşarj: '100C' }), '4S 1500 mAh 100C LiPo battery')
+    assert.equal(b('direnc-metal', { Değer: '4,7 kΩ', Güç: '1/4 W' }), '4.7 kΩ 1/4 W metal film resistor')
+    assert.equal(b('somun', { Çap: 'M3', Tip: 'Fiberli somun' }), 'M3 nylon-insert nut')
+    assert.equal(b('led-ws2812', { Model: 'WS2812B', Biçim: 'Şerit' }), 'WS2812B LED strip')
+    assert.equal(b('led-ws2812', { Model: 'WS2812B', Biçim: 'Tekli' }), 'WS2812B LED')
+    assert.equal(b('role-modulu', { Kanal: '4 kanal', 'Bobin gerilimi': '5 V' }), '4-channel 5 V relay module')
+    assert.equal(b('oled', { Boyut: '0,96 inç' }), '0.96 inch OLED display')
+    assert.equal(b('raspberry-pi', { Model: '4 Model B', RAM: '4 GB' }), 'Raspberry Pi 4 Model B 4 GB')
+    // Uygulamanın kurduğu ad yine aynı türe ve özelliklere çözülür
+    const lost: string[] = []
+    for (const k of KINDS.values()) for (const f of k.fields.filter(f => f.named)) for (const o of f.options) if (guess(b(k.id, { [f.label]: o }), k.base) === undefined) lost.push(b(k.id, { [f.label]: o }))
+    if (process.env.DOK) { console.log(lost.length, lost.slice(0, 40)); for (const k of KINDS.values()) console.log(k.id, '|', enKind(k.id)![0], '|', b(k.id, Object.fromEntries(k.fields.map((f, i) => [f.label, f.options[Math.min(1 + i, f.options.length - 1)]!])))) }
+  } finally { lang.value = 'tr' }
+  assert.equal(enSpec('4S (14,8 V)'), '4S (14.8 V)')
+  assert.equal(enSpec("5'li", 'Pin sayısı'), '5-pin')
+  assert.equal(enSpec("5'li", 'Adet'), 'Pack of 5')
+  assert.equal(enSpec('1,2,3'), '1,2,3')
 })

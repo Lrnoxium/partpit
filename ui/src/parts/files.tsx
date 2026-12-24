@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { del, put } from '../api.ts'
 import type { ID, StoredFile } from '../api.ts'
+import { folderName, T, Tx } from '../dil.ts'
 import { byName, date, size } from '../fmt.ts'
 import { fileIcon, Icon } from '../icons.tsx'
 import { native } from '../native.ts'
@@ -20,10 +21,10 @@ const editDialog = (f: StoredFile) => openDialog(close => <FileForm file={f} clo
 async function remove(f: StoredFile) {
   const both = linkPeers.value.length > 0
   const text = onPhone.value
-    ? <><b>{f.name}</b> {both ? 'telefondan ve bağlı bilgisayardan silinecek. Bilgisayarda Geri Dönüşüm Kutusu’na taşınır.' : 'silinecek. Bu işlem geri alınamaz.'}</>
-    : <><b>{f.name}</b> uygulamadan kaldırılacak ve Geri Dönüşüm Kutusu’na taşınacak.{both && ' Bağlı telefondan da silinir.'}</>
-  if (await ask({ title: 'Dosya silinsin mi?', text, action: 'Dosyayı sil', danger: true }))
-    act(() => del(`/files/${f.id}`), `${f.name} silindi.`)
+    ? both ? Tx('<b>{name}</b> telefondan ve bağlı bilgisayardan silinecek. Bilgisayarda Geri Dönüşüm Kutusu’na taşınır.', { name: f.name }) : Tx('<b>{name}</b> silinecek. Bu işlem geri alınamaz.', { name: f.name })
+    : <>{Tx('<b>{name}</b> uygulamadan kaldırılacak ve Geri Dönüşüm Kutusu’na taşınacak.', { name: f.name })}{both && ' ' + T('Bağlı telefondan da silinir.')}</>
+  if (await ask({ title: T('Dosya silinsin mi?'), text, action: T('Dosyayı sil'), danger: true }))
+    act(() => del(`/files/${f.id}`), T('{name} silindi.', { name: f.name }))
 }
 
 export function FileThumb({ file, big }: { file: StoredFile; big?: boolean }) {
@@ -35,8 +36,8 @@ export function FileThumb({ file, big }: { file: StoredFile; big?: boolean }) {
 }
 
 /** İçeriği bu cihazda olmayan dosya için ne yazılacağı. */
-const absent = (f: StoredFile) => !linkPeers.value.length ? 'Veri klasöründe bulunamadı'
-  : f.wanted ? 'İstendi, bağlanınca inecek' : onPhone.value ? 'Bilgisayarda. İndirmek için dokun.' : 'Telefonda, bağlanınca gelecek'
+const absent = (f: StoredFile) => !linkPeers.value.length ? T('Veri klasöründe bulunamadı')
+  : f.wanted ? T('İstendi, bağlanınca inecek') : onPhone.value ? T('Bilgisayarda. İndirmek için dokun.') : T('Telefonda, bağlanınca gelecek')
 
 /** Dosya satırları; proje ve malzeme sayfalarında da kullanılır. */
 export function FileRows({ files, context }: { files: StoredFile[]; context?: 'project' | 'item' }) {
@@ -51,23 +52,23 @@ export function FileRows({ files, context }: { files: StoredFile[]; context?: 'p
               <FileThumb file={f} />
               <span class="two-line">
                 <b class="clip">{f.name}</b>
-                <small class="clip">{f.missing ? `${size(f.size)}. ${absent(f)}` : [size(f.size), folder?.name, narrow.value && context !== 'project' && p?.name, narrow.value && context !== 'item' && f.itemId && itemName(f.itemId), f.note].filter(Boolean).join(', ')}</small>
+                <small class="clip">{f.missing ? `${size(f.size)}. ${absent(f)}` : [size(f.size), folder && folderName(folder.name), narrow.value && context !== 'project' && p?.name, narrow.value && context !== 'item' && f.itemId && itemName(f.itemId), f.note].filter(Boolean).join(', ')}</small>
               </span>
             </button>
             {narrow.value ? null : <>
             {context !== 'project' && <span class="file-link">{p && <a href={href('projeler', p.id)}><Icon name="project" size={15} /><span class="clip">{p.name}</span></a>}</span>}
             {context !== 'item' && <span class="file-link">{f.itemId && <ItemLink id={f.itemId}><Icon name="packages" size={15} /><span class="clip">{itemName(f.itemId)}</span></ItemLink>}</span>}
             <span class="file-date">{date(f.createdAt)}</span>
-            <Btn small kind="quiet" onClick={() => openFile(f)} disabled={f.missing} title="Windows’taki varsayılan programla aç">Aç</Btn>
+            <Btn small kind="quiet" onClick={() => openFile(f)} disabled={f.missing} title={T('Windows’taki varsayılan programla aç')}>{T('Aç')}</Btn>
             </>}
-            <Menu label={`${f.name} için işlemler`} items={[
-              f.missing && linkPeers.value.length > 0 && { label: onPhone.value ? 'Telefona indir' : 'Telefondan iste', icon: 'cloud', run: () => wantFile(f) },
-              !f.missing && onPhone.value && { label: 'Başka uygulamada aç', icon: 'external', run: () => openFile(f) },
-              !f.missing && !!native && { label: 'Paylaş', icon: 'share', run: () => shareFile(f) },
-              !f.missing && !onPhone.value && { label: 'Klasöründe göster', icon: 'folderOpen', run: () => revealFile(f) },
-              !f.missing && { label: onPhone.value ? 'Telefona kaydet' : 'Kopyasını indir', icon: 'download', run: () => save(f) },
-              { label: 'Adını veya yerini değiştir', icon: 'pencil', run: () => editDialog(f) },
-              { label: 'Sil', icon: 'trash', danger: true, run: () => remove(f) },
+            <Menu label={T('{name} için işlemler', { name: f.name })} items={[
+              f.missing && linkPeers.value.length > 0 && { label: onPhone.value ? T('Telefona indir') : T('Telefondan iste'), icon: 'cloud', run: () => wantFile(f) },
+              !f.missing && onPhone.value && { label: T('Başka uygulamada aç'), icon: 'external', run: () => openFile(f) },
+              !f.missing && !!native && { label: T('Paylaş'), icon: 'share', run: () => shareFile(f) },
+              !f.missing && !onPhone.value && { label: T('Klasöründe göster'), icon: 'folderOpen', run: () => revealFile(f) },
+              !f.missing && { label: onPhone.value ? T('Telefona kaydet') : T('Kopyasını indir'), icon: 'download', run: () => save(f) },
+              { label: T('Adını veya yerini değiştir'), icon: 'pencil', run: () => editDialog(f) },
+              { label: T('Sil'), icon: 'trash', danger: true, run: () => remove(f) },
             ]} />
           </li>
         )
@@ -86,18 +87,18 @@ function FileForm({ file, close }: { file: StoredFile; close: () => void }) {
   const [note, setNote] = useState(file.note)
   const submit = async () => {
     if (!name.trim()) return
-    if (await act(() => put(`/files/${file.id}`, { name: name.trim() + ext, folderId, projectId, itemId, note }), 'Dosya güncellendi.')) close()
+    if (await act(() => put(`/files/${file.id}`, { name: name.trim() + ext, folderId, projectId, itemId, note }), T('Dosya güncellendi.'))) close()
   }
   const num = (e: Event) => Number((e.currentTarget as HTMLSelectElement).value) || null
   return (
-    <Dialog title="Dosyayı düzenle" width={520} onClose={close} footer={<><Btn onClick={close}>Vazgeç</Btn><Btn kind="primary" type="submit" form="file-form">Kaydet</Btn></>}>
+    <Dialog title={T('Dosyayı düzenle')} width={520} onClose={close} footer={<><Btn onClick={close}>{T('Vazgeç')}</Btn><Btn kind="primary" type="submit" form="file-form">{T('Kaydet')}</Btn></>}>
       <form id="file-form" class="form" onSubmit={e => { e.preventDefault(); submit() }}>
         <div class="form-grid">
-          <Field label={ext ? `Ad (uzantısı ${ext})` : 'Ad'} class="wide">{id => <Text id={id} data-autofocus value={name} onText={setName} maxLength={110} />}</Field>
-          <Field label="Klasör">{id => <select id={id} value={folderId ?? ''} onChange={e => setFolder(num(e))}><option value="">Klasörsüz</option>{folders.value.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}</Field>
-          <Field label="Proje">{id => <select id={id} value={projectId ?? ''} onChange={e => setProject(num(e))}><option value="">Projeye bağlı değil</option>{projects.value.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>
-          <Field label="Malzeme" class="wide">{id => <select id={id} value={itemId ?? ''} onChange={e => setItem(num(e))}><option value="">Malzemeye bağlı değil</option>{[...items.value].sort((a, b) => byName(a.name, b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>}</Field>
-          <Field label="Not" class="wide">{id => <Text id={id} value={note} onText={setNote} />}</Field>
+          <Field label={ext ? T('Ad (uzantısı {ext})', { ext }) : T('Ad')} class="wide">{id => <Text id={id} data-autofocus value={name} onText={setName} maxLength={110} />}</Field>
+          <Field label={T('Klasör')}>{id => <select id={id} value={folderId ?? ''} onChange={e => setFolder(num(e))}><option value="">{T('Klasörsüz')}</option>{folders.value.map(f => <option key={f.id} value={f.id}>{folderName(f.name)}</option>)}</select>}</Field>
+          <Field label={T('Proje')}>{id => <select id={id} value={projectId ?? ''} onChange={e => setProject(num(e))}><option value="">{T('Projeye bağlı değil')}</option>{projects.value.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>
+          <Field label={T('Malzeme')} class="wide">{id => <select id={id} value={itemId ?? ''} onChange={e => setItem(num(e))}><option value="">{T('Malzemeye bağlı değil')}</option>{[...items.value].sort((a, b) => byName(a.name, b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>}</Field>
+          <Field label={T('Not')} class="wide">{id => <Text id={id} value={note} onText={setNote} />}</Field>
         </div>
       </form>
     </Dialog>
@@ -164,18 +165,18 @@ function Preview({ file, close }: { file: StoredFile; close: () => void }) {
     fetch(url, { headers: { Range: `bytes=0-${LIMIT - 1}` } }).then(r => r.arrayBuffer()).then(b => {
       let t: string
       try { t = new TextDecoder('utf-8', { fatal: file.size <= LIMIT }).decode(b) } catch { t = new TextDecoder('windows-1254').decode(b) }
-      setText(t + (file.size > LIMIT ? '\n\n… Dosyanın devamı için varsayılan programla aç.' : ''))
-    }).catch(() => setText('Dosya okunamadı.'))
+      setText(t + (file.size > LIMIT ? '\n\n' + T('… Dosyanın devamı için varsayılan programla aç.') : ''))
+    }).catch(() => setText(T('Dosya okunamadı.')))
   }, [])
   return (
     <Dialog title={file.name} variant="full" light onClose={close} head={<span class="preview-actions">
       {onPhone.value ? <>
-        <Btn kind="quiet" icon="share" label="Paylaş" onClick={() => shareFile(file)} />
-        <Btn kind="quiet" icon="external" label="Başka uygulamada aç" onClick={() => openFile(file)} />
+        <Btn kind="quiet" icon="share" label={T('Paylaş')} onClick={() => shareFile(file)} />
+        <Btn kind="quiet" icon="external" label={T('Başka uygulamada aç')} onClick={() => openFile(file)} />
       </> : <>
-        <Btn small onClick={() => openFile(file)}>Varsayılan programla aç</Btn>
-        <Btn small icon="folderOpen" label="Klasöründe göster" onClick={() => revealFile(file)} />
-        <Btn small icon="download" label="Kopyasını indir" onClick={() => save(file)} />
+        <Btn small onClick={() => openFile(file)}>{T('Varsayılan programla aç')}</Btn>
+        <Btn small icon="folderOpen" label={T('Klasöründe göster')} onClick={() => revealFile(file)} />
+        <Btn small icon="download" label={T('Kopyasını indir')} onClick={() => save(file)} />
       </>}
     </span>}>
       <div class="preview">
@@ -183,7 +184,7 @@ function Preview({ file, close }: { file: StoredFile; close: () => void }) {
         {file.mime === 'application/pdf' && <iframe src={url} title={file.name} />}
         {file.mime.startsWith('video/') && <video src={url} controls />}
         {file.mime.startsWith('audio/') && <audio src={url} controls />}
-        {isText && (text === null ? <p class="hint">Açılıyor…</p> : <pre tabIndex={0}>{text}</pre>)}
+        {isText && (text === null ? <p class="hint">{T('Açılıyor…')}</p> : <pre tabIndex={0}>{text}</pre>)}
       </div>
     </Dialog>
   )

@@ -8,9 +8,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
 	"unsafe"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"golang.org/x/sys/windows"
 )
 
@@ -57,7 +59,7 @@ func (Shell) Open(path string) error {
 			err = execute("openas", path)
 		}
 		if err != nil && !errors.Is(err, windows.ERROR_CANCELLED) {
-			return fmt.Errorf("dosya açılamadı (%v)", err)
+			return fmt.Errorf(dil.T("dosya açılamadı (%v)"), err)
 		}
 		return nil
 	})
@@ -72,7 +74,7 @@ func (Shell) Reveal(path string) error {
 	cmd := exec.Command(explorer)
 	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `"` + explorer + `" /select,"` + path + `"`}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("klasör açılamadı: %w", err)
+		return fmt.Errorf(dil.T("klasör açılamadı: %w"), err)
 	}
 	go cmd.Wait()
 	return nil
@@ -101,10 +103,19 @@ func (Shell) Trash(path string) error {
 		r, _, _ := shFileOperation.Call(uintptr(unsafe.Pointer(&op)))
 		runtime.KeepAlive(from)
 		if r != 0 || op.aborted != 0 {
-			return fmt.Errorf("çöp kutusuna taşınamadı (%#x)", r)
+			return fmt.Errorf(dil.T("çöp kutusuna taşınamadı (%#x)"), r)
 		}
 		return nil
 	})
+}
+
+// Language Windows'un görüntü dilini verir: Türkçe değilse uygulama İngilizce açılır.
+func Language() string {
+	l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	if err != nil || len(l) == 0 || strings.HasPrefix(strings.ToLower(l[0]), "tr") {
+		return "tr"
+	}
+	return "en"
 }
 
 // Alert uygulama penceresi açılamadığında basit bir ileti kutusu gösterir.
@@ -140,7 +151,7 @@ func DefaultDataDir() (string, error) {
 		base = os.Getenv("LocalAppData")
 	}
 	if base == "" {
-		return "", errors.New("kullanıcı klasörü bulunamadı")
+		return "", errors.New(dil.T("kullanıcı klasörü bulunamadı"))
 	}
 	return filepath.Join(base, "Atolyem"), nil
 }

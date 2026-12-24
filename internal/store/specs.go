@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"strings"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 // Sürüm 3: malzemenin türü ("lipo", "esp32"…) ve özellikleri (Hücre: 4S, Kapasite: 1500 mAh…).
@@ -104,7 +106,8 @@ func baseCategory(uid string) string {
 func specsLine(s [][2]string) string {
 	parts := make([]string, len(s))
 	for i, p := range s {
-		parts[i] = p[0] + ": " + p[1]
+		label, v := dil.Spec(p[0], p[1])
+		parts[i] = label + ": " + v
 	}
 	return strings.Join(parts, ", ")
 }

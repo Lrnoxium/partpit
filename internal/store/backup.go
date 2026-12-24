@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 const backupInfo = "bilgi.json"
@@ -236,7 +238,7 @@ func (s *Store) Restore(zipPath string) error {
 		}
 		for _, p := range parts {
 			if err := os.Rename(filepath.Join(stage, p), filepath.Join(s.dir, p)); err != nil {
-				return fmt.Errorf("yedek yerine konamadı: %w", err)
+				return fmt.Errorf(dil.T("yedek yerine konamadı: %w"), err)
 			}
 		}
 		return nil
@@ -256,6 +258,7 @@ func (s *Store) Restore(zipPath string) error {
 		return err
 	}
 	s.db = db
+	applyLang(db)
 	if err := s.applySide(); err != nil {
 		return errors.Join(serr, err)
 	}

@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 type Project struct {
@@ -244,7 +246,7 @@ func returnToStock(tx *sql.Tx, projectID, itemID int64, qty float64, note string
 		return err
 	}
 	if qty > used {
-		return conflict("Bu projede %s %s %s kullanılmış, daha fazlası iade edilemez.", fmtQty(used), it.Unit, it.Name)
+		return conflict("Bu projede %s %s %s kullanılmış, daha fazlası iade edilemez.", fmtQty(used), dil.Unit(it.Unit), it.Name)
 	}
 	if _, err := tx.Exec(`INSERT INTO movements(item_id,project_id,project_name,kind,qty,unit_price,note,at) VALUES(?,?,?,'return',?,?,?,?)`,
 		itemID, projectID, p.Name, qty, round6(cost/used), note, now()); err != nil {

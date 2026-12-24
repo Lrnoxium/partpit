@@ -12,6 +12,7 @@ Elindeki direnci, sensörü, kartı, pili adedi ve alış fiyatıyla kaydet. Pro
 - **Dosyalar:** şema, kod, datasheet ve 3D modeller projenin yanında
 - **Telefon ve bilgisayar eşitlemesi:** aynı Wi-Fi'de, doğrudan iki cihaz arasında, şifreli
 - **Hesap yok, sunucu yok:** kayıtların cihazında durur. Yedek ve Excel çıktısı alabilirsin.
+- **Türkçe ve İngilizce:** ilk açılışta cihazın diliyle başlar, Ayarlar’dan değişir. Para birimi simgesini de oradan seçebilirsin.
 
 ![Android ekranları](docs/android.webp)
 
@@ -23,10 +24,10 @@ Elindeki direnci, sensörü, kartı, pili adedi ve alış fiyatıyla kaydet. Pro
 
 [Son sürüm](https://github.com/Lrnoxium/partpit/releases/latest)
 
-- **Windows 10/11 (64 bit):** zip'in içindeki `Partpit Kurulum.exe` kurar. Kurmadan kullanmak için `Kurulumsuz USB surumu` klasörünü kopyalaman yeter. Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir.
+- **Windows 10/11 (64 bit):** zip'in içindeki `Partpit Kurulum - Setup.exe` kurar. Kurmadan kullanmak için `Kurulumsuz - Portable` klasörünü kopyalaman yeter. Program imzasız olduğu için Windows ilk açılışta uyarı gösterebilir.
 - **Android 8 ve üstü (arm64):** APK'yı indir, aç ve kur.
 
-Uygulamanın dili şimdilik yalnızca Türkçe. Eski adı Atölyem'di; onun kayıtları Partpit'te olduğu gibi açılır.
+Uygulamanın eski adı Atölyem'di; onun kayıtları Partpit'te olduğu gibi açılır.
 
 ## Nasıl çalışıyor?
 
@@ -36,6 +37,7 @@ Uygulamanın dili şimdilik yalnızca Türkçe. Eski adı Atölyem'di; onun kay�
 | `internal/store` | Stok, sepet, proje, dosya, yedek ve iki cihazın kayıtlarını birleştirme |
 | `internal/link` | Telefon ve bilgisayar bağlantısı: kodla eşleştirme, karşılıklı TLS, dosya taşıma |
 | `ui/` | Arayüz (Preact + TypeScript). Malzeme kataloğu `ui/src/catalog.ts` |
+| `dil/` | İngilizce çeviri (`en.json`): arayüz, katalog ve hata iletileri aynı dosyada |
 | `android/` | Android kabuğu (Java). Çekirdek `libpartpit.so` olarak paketlenir |
 | `packaging/` | Windows simgesi ve kurulum dosyası |
 
@@ -47,7 +49,7 @@ Debian/Ubuntu üzerinde: Go 1.26+, Node 22+, JDK 17+, Python 3 (Pillow, Playwrig
 
 ```sh
 (cd ui && npm ci && npm test && npm run build)
-go test ./internal/store ./internal/link
+go test ./dil ./internal/store ./internal/link
 ./build.sh          # cikti/Partpit.exe ve cikti/Partpit Kurulum.exe
 android/build.sh    # cikti/Partpit.apk
 ```
@@ -58,7 +60,7 @@ Yalnızca arayüzle uğraşmak için `go run . -sunucu -veri /tmp/deneme -arayuz
 
 ## Katkı
 
-Hata bildirimi, öneri ve kod katkısı için [issue](https://github.com/Lrnoxium/partpit/issues) ya da pull request aç. Katalogda eksik bir tür ya da değer varsa `ui/src/catalog.ts` dosyasına bir satır eklemek yeterli.
+Hata bildirimi, öneri ve kod katkısı için [issue](https://github.com/Lrnoxium/partpit/issues) ya da pull request aç. Katalogda eksik bir tür ya da değer varsa `ui/src/catalog.ts` dosyasına bir satır, İngilizcesi için de `dil/en.json` dosyasına karşılığını eklemek yeterli. Çevirisi eksik kalan metni testler söyler.
 
 **Geliştiren:** [@Lrnoxium](https://github.com/Lrnoxium)
 

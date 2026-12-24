@@ -1,3 +1,5 @@
+import { T } from './dil.ts'
+
 export type ID = number
 
 export interface Item {
@@ -36,8 +38,6 @@ export interface SpendResult { batch: string; projectId: ID; project: string; li
 
 export class ApiError extends Error {}
 
-const LOST = 'Uygulamayla bağlantı koptu. Partpit’i kapatıp yeniden aç.'
-
 export async function call<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
@@ -47,10 +47,10 @@ export async function call<T = unknown>(method: string, path: string, body?: unk
       body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(LOST)
+    throw new ApiError(T('Uygulamayla bağlantı koptu. Partpit’i kapatıp yeniden aç.'))
   }
   const data = await res.json().catch(() => null)
-  if (!res.ok) throw new ApiError(data?.error ?? `İşlem tamamlanamadı (${res.status}).`)
+  if (!res.ok) throw new ApiError(data?.error ?? T('İşlem tamamlanamadı ({status}).', { status: res.status }))
   return data as T
 }
 
@@ -70,8 +70,8 @@ export function send(path: string, file: Blob, name: string, meta: object, thumb
     x.open('POST', '/api' + path)
     x.responseType = 'json'
     x.upload.onprogress = e => e.lengthComputable && onProgress?.(e.loaded / e.total)
-    x.onerror = () => reject(new ApiError(`“${name}” yüklenemedi.`))
-    x.onload = () => (x.status < 300 ? resolve(x.response) : reject(new ApiError(x.response?.error ?? `“${name}” yüklenemedi.`)))
+    x.onerror = () => reject(new ApiError(T('“{name}” yüklenemedi.', { name })))
+    x.onload = () => (x.status < 300 ? resolve(x.response) : reject(new ApiError(x.response?.error ?? T('“{name}” yüklenemedi.', { name }))))
     x.send(form)
   })
 }

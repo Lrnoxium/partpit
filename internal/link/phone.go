@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/Lrnoxium/partpit/internal/store"
 )
 
@@ -94,7 +95,7 @@ func (m *Manager) listenIfNeeded() {
 	}
 	ln, err := net.Listen("tcp4", fmt.Sprintf(":%d", m.port))
 	if err != nil {
-		m.srvErr = "Eşitleme başlatılamadı. Uygulamayı kapatıp yeniden aç."
+		m.srvErr = dil.T("Eşitleme başlatılamadı. Uygulamayı kapatıp yeniden aç.")
 		log.Printf("eşitleme dinlenemedi: %v", err)
 		time.AfterFunc(3*time.Second, func() { // önceki kopya henüz kapanıyor olabilir
 			if m.ctx.Err() == nil {

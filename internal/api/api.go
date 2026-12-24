@@ -24,6 +24,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/Lrnoxium/partpit/internal/link"
 	"github.com/Lrnoxium/partpit/internal/store"
 )
@@ -84,7 +85,9 @@ func (s *Server) Live() (n int64, seen bool) { return s.live.Load(), s.seen.Load
 
 type handler func(r *http.Request) (any, error)
 
-func fail(msg string) error { return &store.UserError{Msg: msg, Status: 400} }
+func fail(format string, a ...any) error {
+	return &store.UserError{Msg: fmt.Sprintf(dil.T(format), a...), Status: 400}
+}
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -100,7 +103,7 @@ func writeErr(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
-	writeJSON(w, 500, map[string]string{"error": "İşlem tamamlanamadı: " + err.Error()})
+	writeJSON(w, 500, map[string]string{"error": fmt.Sprintf(dil.T("İşlem tamamlanamadı: %v"), err)})
 }
 
 func body(r *http.Request, dst any) error {
@@ -341,7 +344,7 @@ func (s *Server) Handler() http.Handler {
 		}
 		for k, v := range in {
 			if !uiSettings[k] || len(v) > 200 {
-				return nil, fail("Bilinmeyen ayar: " + k)
+				return nil, fail("Bilinmeyen ayar: %s", k)
 			}
 		}
 		return nil, s.st.SetSettings(in)
@@ -357,14 +360,14 @@ func (s *Server) Handler() http.Handler {
 		return nil, nil
 	})
 	m.HandleFunc("GET /api/backup", func(w http.ResponseWriter, r *http.Request) {
-		attach(w, "Partpit yedek "+time.Now().Format("2006-01-02")+".zip", "application/zip")
+		attach(w, fmt.Sprintf(dil.T("Partpit yedek %s.zip"), time.Now().Format("2006-01-02")), "application/zip")
 		if err := s.st.WriteBackup(w); err != nil {
 			log.Printf("yedek yazılamadı: %v", err)
 			panic(http.ErrAbortHandler) // yarım yedek tamamlanmış görünmesin
 		}
 	})
 	m.HandleFunc("GET /api/export.xlsx", func(w http.ResponseWriter, r *http.Request) {
-		attach(w, "Partpit stok listesi "+time.Now().Format("2006-01-02")+".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		attach(w, fmt.Sprintf(dil.T("Partpit stok listesi %s.xlsx"), time.Now().Format("2006-01-02")), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 		if err := s.st.ExportXLSX(w); err != nil {
 			log.Printf("excel yazılamadı: %v", err)
 			panic(http.ErrAbortHandler)
@@ -452,7 +455,7 @@ func (s *Server) Handler() http.Handler {
 var staticTypes = map[string]string{"": "text/html; charset=utf-8", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
 	".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 
-var uiSettings = map[string]bool{"theme": true, "accent": true, "itemView": true, "cartProject": true, "sort": true}
+var uiSettings = map[string]bool{"theme": true, "accent": true, "itemView": true, "cartProject": true, "sort": true, "lang": true, "currency": true}
 
 var runnable = map[string]bool{".exe": true, ".msi": true, ".bat": true, ".cmd": true, ".com": true, ".scr": true, ".pif": true, ".vbs": true, ".vbe": true,
 	".js": true, ".jse": true, ".wsf": true, ".wsh": true, ".hta": true, ".lnk": true, ".reg": true, ".jar": true, ".ps1": true, ".py": true, ".pyw": true, ".msc": true, ".cpl": true, ".url": true}
@@ -480,7 +483,7 @@ func (s *Server) guard(next http.Handler) http.Handler {
 		c, err := r.Cookie(cookieName)
 		if err != nil || subtle.ConstantTimeCompare([]byte(c.Value), []byte(s.token)) != 1 {
 			if strings.HasPrefix(r.URL.Path, "/api/") {
-				writeJSON(w, 403, map[string]string{"error": "Uygulama yeniden başlatılmış. Partpit'i kapatıp yeniden aç."})
+				writeJSON(w, 403, map[string]string{"error": dil.T("Uygulama yeniden başlatılmış. Partpit'i kapatıp yeniden aç.")})
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")

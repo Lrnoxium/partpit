@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/ncruces/go-sqlite3"
 	"github.com/ncruces/go-sqlite3/driver"
 	"github.com/ncruces/go-sqlite3/vfs"
@@ -41,13 +42,13 @@ type UserError struct {
 func (e *UserError) Error() string { return e.Msg }
 
 func bad(format string, a ...any) error {
-	return &UserError{Msg: fmt.Sprintf(format, a...), Status: 400}
+	return &UserError{Msg: fmt.Sprintf(dil.T(format), a...), Status: 400}
 }
 func notFound(what string) error {
-	return &UserError{Msg: what + " bulunamadı. Silinmiş olabilir.", Status: 404}
+	return &UserError{Msg: fmt.Sprintf(dil.T("%s bulunamadı. Silinmiş olabilir."), dil.T(what)), Status: 404}
 }
 func conflict(format string, a ...any) error {
-	return &UserError{Msg: fmt.Sprintf(format, a...), Status: 409}
+	return &UserError{Msg: fmt.Sprintf(dil.T(format), a...), Status: 409}
 }
 
 // Store veritabanını ve dosya klasörünü birlikte yönetir.
@@ -71,7 +72,7 @@ type Store struct {
 func Open(dir string) (*Store, error) {
 	for _, d := range []string{dir, filepath.Join(dir, FilesDir), filepath.Join(dir, ThumbsDir), filepath.Join(dir, BackupsDir)} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
-			return nil, fmt.Errorf("veri klasörü oluşturulamadı: %w", err)
+			return nil, fmt.Errorf(dil.T("veri klasörü oluşturulamadı: %w"), err)
 		}
 	}
 	// Yarım kalmış yükleme ve geri yüklemelerin artıkları
@@ -83,7 +84,7 @@ func Open(dir string) (*Store, error) {
 	}
 	path := filepath.Join(dir, DBName)
 	if err := backupBeforeUpgrade(path, filepath.Join(dir, BackupsDir)); err != nil {
-		return nil, fmt.Errorf("yükseltme öncesi yedek alınamadı: %w", err)
+		return nil, fmt.Errorf(dil.T("yükseltme öncesi yedek alınamadı: %w"), err)
 	}
 	db, err := openDB(path)
 	if err != nil {
@@ -94,7 +95,16 @@ func Open(dir string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	applyLang(db)
 	return s, nil
+}
+
+// applyLang hata iletilerini ve Excel çıktısını ayarlardaki dile geçirir. Dil henüz seçilmemişse cihazınki kalır.
+func applyLang(q querier) {
+	var l string
+	if q.QueryRow(`SELECT value FROM settings WHERE key='lang'`).Scan(&l) == nil && l != "" {
+		dil.Set(l)
+	}
 }
 
 // plainVFS yolu olduğu gibi kullanır. Varsayılanı sembolik bağları çözmek için her üst klasörü
@@ -134,7 +144,7 @@ func openDB(path string) (*sql.DB, error) {
 		return c.Exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=8000; PRAGMA synchronous=FULL;`)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("veritabanı açılamadı: %w", err)
+		return nil, fmt.Errorf(dil.T("veritabanı açılamadı: %w"), err)
 	}
 	db.SetMaxOpenConns(1)
 	if err := migrate(db); err != nil {
@@ -303,10 +313,10 @@ var defaultFolders = []string{"Şemalar", "Kodlar", "Datasheet", "3D modeller", 
 func migrate(db *sql.DB) error {
 	var v int
 	if err := db.QueryRow(`PRAGMA user_version`).Scan(&v); err != nil {
-		return fmt.Errorf("veritabanı okunamadı: %w", err)
+		return fmt.Errorf(dil.T("veritabanı okunamadı: %w"), err)
 	}
 	if v > schemaLatest {
-		return errors.New("bu veriler uygulamanın daha yeni bir sürümüyle oluşturulmuş; önce uygulamayı güncelle")
+		return errors.New(dil.T("bu veriler uygulamanın daha yeni bir sürümüyle oluşturulmuş; önce uygulamayı güncelle"))
 	}
 	fresh := v == 0
 	if fresh {
@@ -316,7 +326,7 @@ func migrate(db *sql.DB) error {
 		}
 		defer tx.Rollback()
 		if _, err := tx.Exec(schemaV1); err != nil {
-			return fmt.Errorf("veritabanı kurulamadı: %w", err)
+			return fmt.Errorf(dil.T("veritabanı kurulamadı: %w"), err)
 		}
 		for i, c := range DefaultCategories {
 			if _, err := tx.Exec(`INSERT INTO categories(name,icon,position) VALUES(?,?,?)`, c.Name, c.Icon, i+1); err != nil {
@@ -338,17 +348,17 @@ func migrate(db *sql.DB) error {
 	}
 	if v == 1 {
 		if err := migrate2(db, fresh); err != nil {
-			return fmt.Errorf("kayıtlar yeni sürüme yükseltilemedi: %w", err)
+			return fmt.Errorf(dil.T("kayıtlar yeni sürüme yükseltilemedi: %w"), err)
 		}
 		v = 2
 	}
 	if v == 2 {
 		if err := migrate3(db); err != nil {
-			return fmt.Errorf("kayıtlar yeni sürüme yükseltilemedi: %w", err)
+			return fmt.Errorf(dil.T("kayıtlar yeni sürüme yükseltilemedi: %w"), err)
 		}
 	}
 	if err := addSide(db); err != nil {
-		return fmt.Errorf("kayıtlar yeni sürüme yükseltilemedi: %w", err)
+		return fmt.Errorf(dil.T("kayıtlar yeni sürüme yükseltilemedi: %w"), err)
 	}
 	return nil
 }
@@ -400,5 +410,8 @@ func atDay(d string) string {
 func fmtQty(q float64) string {
 	s := fmt.Sprintf("%.3f", q)
 	s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
+	if dil.English() {
+		return s
+	}
 	return strings.Replace(s, ".", ",", 1)
 }

@@ -132,7 +132,7 @@
   .kinds { display: grid; gap: 12px; min-width: 0 }
   .kinds legend { font-size: 14px; font-weight: 560; margin-bottom: 8px; padding: 0 }
   .kind-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px }
-  .kind { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; line-height: 1.2; text-align: center }
+  .kind { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 4px 7px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 560; line-height: 1.2; text-align: center }
   .kind input { position: absolute; inset: 0; opacity: 0; margin: 0 }
   .kind > img, .kind > .catmark { width: 64px !important; height: 64px !important; border-radius: 6px; object-fit: cover }
   .kind > .icon { width: 64px; height: 64px; padding: 16px; color: var(--ink-2) }
@@ -288,10 +288,10 @@
   th[aria-sort='ascending'] .sort { transform: scaleY(-1) }
   .table tfoot td { height: 46px; border-top: 1px solid var(--line-2); border-bottom: 0; padding-left: 14px; font-weight: 580 }
 
-  .kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 560; vertical-align: middle }
-  .kind.in, .kind.return { color: var(--good) }
-  .kind.spend { color: var(--accent) }
-  .kind.adjust { color: var(--ink-2) }
+  .move-kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 560; vertical-align: middle }
+  .move-kind.in, .move-kind.return { color: var(--good) }
+  .move-kind.spend { color: var(--accent) }
+  .move-kind.adjust { color: var(--ink-2) }
 
   .moves li { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; padding: 8px 18px; border-top: 1px solid var(--line) }
   .move-icon { width: 32px; height: 32px; border-radius: 6px; display: grid; place-items: center; background: var(--sunken); color: var(--ink-2) }
@@ -540,6 +540,7 @@
   .setting > span:first-child { font-weight: 560; min-width: 0 }
   .setting small { display: block; font-weight: 400; font-size: 13.4px; margin-top: 2px; text-wrap: pretty }
   .setting .path { overflow-wrap: anywhere; color: var(--ink-2) }
+  .setting select { width: auto; min-width: 84px }
   .swatches { display: flex; gap: 9px }
   .swatches label { position: relative; display: grid; cursor: default }
   .swatches input, .symbols input { position: absolute; inset: 0; opacity: 0; margin: 0 }

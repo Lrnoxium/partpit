@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/Lrnoxium/partpit/internal/store"
 )
 
@@ -330,7 +331,7 @@ func (m *Manager) syncPeer(ctx context.Context, p Peer, search bool) (err error)
 		}
 		if errors.Is(err, errGone) {
 			m.updatePeer(p.ID, func(_ *Peer, l *live) {
-				l.err = "Telefondaki bağlantı kaldırılmış. Bağlantıyı kaldırıp yeniden bağla."
+				l.err = dil.T("Telefondaki bağlantı kaldırılmış. Bağlantıyı kaldırıp yeniden bağla.")
 			})
 			m.event("baglanti")
 			return userErr("Telefondaki bağlantı kaldırılmış. Bağlantıyı kaldırıp yeniden bağla.")
@@ -352,7 +353,7 @@ func (m *Manager) syncPeer(ctx context.Context, p Peer, search bool) (err error)
 		m.setProgress(false, nil)
 	}
 	if err != nil {
-		msg := "Eşitleme yarıda kaldı, birazdan yeniden denenecek."
+		msg := dil.T("Eşitleme yarıda kaldı, birazdan yeniden denenecek.")
 		var ue *store.UserError
 		var he *httpError
 		if errors.As(err, &ue) {

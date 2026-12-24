@@ -100,6 +100,7 @@ public final class MainActivity extends Activity implements Core.Listener {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("kabuk", MODE_PRIVATE);
+        Dil.load(this);
         root = new FrameLayout(this);
         setContentView(root);
         splash = makeSplash();
@@ -191,13 +192,13 @@ public final class MainActivity extends Activity implements Core.Listener {
         rememberPlace();
         shown = false;
         if (SystemClock.elapsedRealtime() - startedAt > 60000) restarts = 0;
-        if (++restarts > 4) showProblem("Partpit art arda kapandı", "Telefonu yeniden başlatıp dene. Kayıtların duruyor.");
+        if (++restarts > 4) showProblem(Dil.t("Partpit art arda kapandı", "Partpit keeps closing"), Dil.t("Telefonu yeniden başlatıp dene. Kayıtların duruyor.", "Restart the phone and try again. Your records are safe."));
         else if (resumed) begin(); // değilse uygulamaya dönülünce başlar
     }
 
     @Override public void onFailed(String log) {
         Log.e(TAG, log);
-        showProblem("Partpit açılamadı", log);
+        showProblem(Dil.t("Partpit açılamadı", "Partpit couldn’t start"), log);
     }
 
     private void rememberPlace() {
@@ -311,7 +312,7 @@ public final class MainActivity extends Activity implements Core.Listener {
             } catch (ActivityNotFoundException e) {
                 pick = null;
                 cb.onReceiveValue(null);
-                say(p.isCaptureEnabled() ? "Kamera uygulaması bulunamadı." : "Dosya seçici bulunamadı.", true);
+                say(p.isCaptureEnabled() ? Dil.t("Kamera uygulaması bulunamadı.", "No camera app found.") : Dil.t("Dosya seçici bulunamadı.", "No file picker found."), true);
             }
             return true;
         }
@@ -341,6 +342,9 @@ public final class MainActivity extends Activity implements Core.Listener {
                 }
             });
         }
+
+        /** Arayüzde seçilen dil; bu kabuğun kendi uyarıları da ona uyar. */
+        @JavascriptInterface public void dil(String code) { Dil.set(MainActivity.this, code); }
 
         @JavascriptInterface public boolean koyu() {
             return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -374,7 +378,7 @@ public final class MainActivity extends Activity implements Core.Listener {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException e) {
-            say("Bu adresi açacak bir tarayıcı bulunamadı.", true);
+            say(Dil.t("Bu adresi açacak bir tarayıcı bulunamadı.", "No browser found to open this link."), true);
         }
     }
 
@@ -405,7 +409,7 @@ public final class MainActivity extends Activity implements Core.Listener {
                     int code = c.getResponseCode();
                     JSONObject j = new JSONObject(new String(all(code < 400 ? c.getInputStream() : c.getErrorStream()), "UTF-8"));
                     if (code != 200) {
-                        say(j.optString("error", "Dosya açılamadı."), true);
+                        say(j.optString("error", Dil.t("Dosya açılamadı.", "Couldn’t open the file.")), true);
                         return;
                     }
                     final Uri uri = FileProvider.forData(j.getString("path"));
@@ -425,16 +429,16 @@ public final class MainActivity extends Activity implements Core.Listener {
                             try {
                                 startActivity(i);
                             } catch (ActivityNotFoundException e) {
-                                say("Bu dosyayı açabilen bir uygulama yok. “Paylaş” ile başka bir uygulamaya gönderebilirsin.", true);
+                                say(Dil.t("Bu dosyayı açabilen bir uygulama yok. “Paylaş” ile başka bir uygulamaya gönderebilirsin.", "No app can open this file. You can send it to another app with “Share”."), true);
                             } catch (SecurityException e) {
-                                say("Dosya bu uygulamayla açılamadı.", true);
+                                say(Dil.t("Dosya bu uygulamayla açılamadı.", "The file couldn’t be opened with that app."), true);
                             }
                         }
                     });
                 } catch (IOException e) {
-                    say("Dosya açılamadı.", true);
+                    say(Dil.t("Dosya açılamadı.", "Couldn’t open the file."), true);
                 } catch (JSONException e) {
-                    say("Dosya açılamadı.", true);
+                    say(Dil.t("Dosya açılamadı.", "Couldn’t open the file."), true);
                 }
             }
         }.start();
@@ -451,7 +455,7 @@ public final class MainActivity extends Activity implements Core.Listener {
             startActivityForResult(i, SAVE);
         } catch (ActivityNotFoundException e) {
             savePath = null;
-            say("Bu telefonda dosya kaydetme ekranı açılamadı.", true);
+            say(Dil.t("Bu telefonda dosya kaydetme ekranı açılamadı.", "Couldn’t open the save screen on this phone."), true);
         }
     }
 
@@ -474,11 +478,11 @@ public final class MainActivity extends Activity implements Core.Listener {
                 }
                 if (ok) {
                     String n = nameOf(target);
-                    say((n == null ? "Dosya" : n) + " kaydedildi.", false);
+                    say(String.format(Dil.t("%s kaydedildi.", "%s saved."), n == null ? Dil.t("Dosya", "File") : n), false);
                     return;
                 }
                 try { DocumentsContract.deleteDocument(getContentResolver(), target); } catch (Exception ignored) { } // yarım dosya kalmasın
-                say("Dosya kaydedilemedi. Yer olduğundan emin olup yeniden dene.", true);
+                say(Dil.t("Dosya kaydedilemedi. Yer olduğundan emin olup yeniden dene.", "Couldn’t save the file. Make sure there is enough space and try again."), true);
             }
         }.start();
     }
@@ -521,7 +525,7 @@ public final class MainActivity extends Activity implements Core.Listener {
             String path = savePath;
             savePath = null;
             if (result != RESULT_OK || data == null || data.getData() == null) return;
-            if (path == null) say("Kaydetme yarıda kaldı, yeniden dene.", true);
+            if (path == null) say(Dil.t("Kaydetme yarıda kaldı, yeniden dene.", "Saving was interrupted, try again."), true);
             else saveTo(path, data.getData());
             return;
         }
@@ -676,9 +680,10 @@ public final class MainActivity extends Activity implements Core.Listener {
     }
 
     private void showUpdate(int version) {
-        showMessage("Android System WebView güncel değil",
-                (version == 0 ? "Partpit’in ekranını gösteren Android bileşeni bulunamadı. " : "Telefondaki sürüm " + version + ", en az " + MIN_WEBVIEW + " gerekiyor. ")
-                + "Play Store’dan güncelle, sonra Partpit’i yeniden aç.", "Play Store’u aç", new View.OnClickListener() {
+        showMessage(Dil.t("Android System WebView güncel değil", "Android System WebView is out of date"),
+                (version == 0 ? Dil.t("Partpit’in ekranını gösteren Android bileşeni bulunamadı.", "The Android component that shows Partpit’s screen was not found.")
+                        : String.format(Dil.t("Telefondaki sürüm %d, en az %d gerekiyor.", "Your phone has version %d, at least %d is needed."), version, MIN_WEBVIEW)) + " "
+                + Dil.t("Play Store’dan güncelle, sonra Partpit’i yeniden aç.", "Update it from the Play Store, then open Partpit again."), Dil.t("Play Store’u aç", "Open Play Store"), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 try {
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview")));
@@ -690,7 +695,7 @@ public final class MainActivity extends Activity implements Core.Listener {
     }
 
     private void showProblem(String title, final String detail) {
-        showMessage(title, detail, "Yeniden dene", new View.OnClickListener() {
+        showMessage(title, detail, Dil.t("Yeniden dene", "Try again"), new View.OnClickListener() {
             @Override public void onClick(View v) {
                 restarts = 0;
                 recreate();
@@ -724,11 +729,11 @@ public final class MainActivity extends Activity implements Core.Listener {
         go.setText(action);
         go.setAllCaps(false);
         go.setOnClickListener(run);
-        share.setText("Ayrıntıyı paylaş");
+        share.setText(Dil.t("Ayrıntıyı paylaş", "Share details"));
         share.setAllCaps(false);
         share.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Partpit Android 1.3.0, Android "
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Partpit Android 1.4.0, Android "
                         + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + "\n" + detail), null));
             }
         });

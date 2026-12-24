@@ -3,7 +3,8 @@ import { ApiError, del, get, post, put, send } from './api.ts'
 import type { CartLine, Category, ID, Item, LinkStatus, SpendResult, State, Status, StoredFile, Use } from './api.ts'
 import { groupOf, guess, KINDS, short } from './catalog.ts'
 import type { Kind } from './catalog.ts'
-import { fold } from './fmt.ts'
+import { enGroup, enKind, enSpec, groupName, K, specValue, T } from './dil.ts'
+import { byName, fold } from './fmt.ts'
 import { native } from './native.ts'
 import { makeThumb, shrinkPhoto } from './image.ts'
 import type { Photo } from './photos.ts'
@@ -45,6 +46,8 @@ function group<T>(list: T[], key: (t: T) => ID) {
 }
 
 export const isLow = (i: Item) => (i.minQty > 0 ? i.qty <= i.minQty : false)
+/** Kullanıcı adını değiştirmediyse hazır kategorinin seçili dildeki adı. */
+export const catName = (c: Category | undefined) => (!c ? '' : c.name === c.base ? groupName(c.name) : c.name)
 export const catOf = (i: Item): Category | undefined => (i.categoryId ? catById.value.get(i.categoryId) : undefined)
 const kinds = new WeakMap<Item, { base: string; kind: Kind | undefined }>()
 /** Seçilmiş tür; seçilmemişse addan (olmazsa parça numarasından) anlaşılan tür. */
@@ -58,14 +61,19 @@ export function kindOf(i: Item): Kind | undefined {
 /** Kendi fotoğrafı olmayan malzemede gösterilecek genel fotoğraf. */
 export const photoOf = (i: Item): Photo | undefined => kindOf(i)?.photo ?? groupOf(catOf(i)?.base)?.photo
 /** Adında geçmeyen özellikler: liste satırında ek bilgi olarak görünür. */
-export const extraSpecs = (i: Item) => i.specs.map(([, v]) => short(v)).filter(v => v && !fold(i.name).includes(fold(v)))
+export const extraSpecs = (i: Item) => i.specs.filter(([, v]) => ![short(v), short(enSpec(v))].some(x => fold(i.name).includes(fold(x)))).map(([l, v]) => short(specValue(v, l))).filter(Boolean)
+/** Aramada iki dilde de bakılan sözcükler: kategori, tür ve özellikler. */
+export function searchWords(i: Item) {
+  const c = catOf(i), k = kindOf(i)
+  return [c?.name, c && enGroup(c.name), k?.label, k && enKind(k.id)?.[0], ...i.specs.flatMap(([l, v]) => [v, enSpec(v, l)])]
+}
 export const costOf = (uses: Use[] | undefined) => (uses ?? []).reduce((t, u) => t + u.cost, 0)
-export const STATUS: Record<Status, string> = { active: 'Devam ediyor', planned: 'Planlanıyor', paused: 'Beklemede', done: 'Bitti' }
+export const STATUS: Record<Status, string> = { active: K('Devam ediyor'), planned: K('Planlanıyor'), paused: K('Beklemede'), done: K('Bitti') }
 export const STATUS_ORDER: Status[] = ['active', 'planned', 'paused', 'done']
 
 /** Önceden yazılmış değerler: form önerileri için. */
 export const known = (key: 'location' | 'supplier' | 'unit') =>
-  [...new Set(items.value.map(i => i[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr', { numeric: true }))
+  [...new Set(items.value.map(i => i[key]).filter(Boolean))].sort((a, b) => byName(a, b))
 
 let seq = 0
 export async function refresh() {
@@ -139,7 +147,7 @@ export function toast(text: string, opt: Partial<Pick<Toast, 'tone' | 'action'>>
   setTimeout(() => dismiss(t.id), t.tone === 'error' ? 9000 : t.action ? 12000 : 4500)
 }
 export const dismiss = (id: number) => { toasts.value = toasts.value.filter(t => t.id !== id) }
-export const errText = (e: unknown) => (e instanceof ApiError ? e.message : `Beklenmeyen bir hata oldu: ${(e as Error)?.message ?? e}`)
+export const errText = (e: unknown) => (e instanceof ApiError ? e.message : T('Beklenmeyen bir hata oldu: {message}', { message: (e as Error)?.message ?? e }))
 
 /** İşlemi yapar, listeleri tazeler, hata olursa bildirir. Başarılıysa sonucu döner. */
 export async function act<T>(fn: () => Promise<T>, ok?: string | ((r: T) => void)): Promise<T | undefined> {
@@ -177,8 +185,8 @@ export function setCart(item: Item, n: number) {
 export async function clearCart() {
   const before = cart.value
   await cartQueue
-  await act(() => del('/cart'), () => toast('Sepet boşaltıldı.', {
-    action: { label: 'Geri al', run: () => { for (const l of before) { const i = allItems.value.get(l.itemId); if (i) setCart(i, l.qty) } } },
+  await act(() => del('/cart'), () => toast(T('Sepet boşaltıldı.'), {
+    action: { label: T('Geri al'), run: () => { for (const l of before) { const i = allItems.value.get(l.itemId); if (i) setCart(i, l.qty) } } },
   }))
 }
 
@@ -186,8 +194,8 @@ export async function spend(target: { projectId?: ID; newProject?: string }, not
   await cartQueue
   return act(() => post<SpendResult>('/spend', { ...target, note }), r => {
     go('projeler', r.projectId)
-    toast(`${r.lines} çeşit malzeme “${r.project}” projesinde harcandı.`, {
-      action: { label: 'Geri al', run: () => act(() => post(`/spend/${r.batch}/undo`), () => { go('sepet'); toast('Harcama geri alındı, malzemeler sepette.') }) },
+    toast(T('{n} çeşit malzeme “{project}” projesinde harcandı.', { n: r.lines, project: r.project }), {
+      action: { label: T('Geri al'), run: () => act(() => post(`/spend/${r.batch}/undo`), () => { go('sepet'); toast(T('Harcama geri alındı, malzemeler sepette.')) }) },
     })
     saveSettings({ cartProject: '' })
   })
@@ -198,8 +206,8 @@ export const cartProject = computed(() => projectById.value.get(Number(settings.
 // ------------------------------------------------------------------ malzeme işlemleri
 
 export async function removeItem(i: Item) {
-  await act(() => del(`/items/${i.id}`), () => toast(`${i.name} silindi.`, {
-    action: { label: 'Geri al', run: () => act(() => post(`/items/${i.id}/restore`), `${i.name} geri geldi.`) },
+  await act(() => del(`/items/${i.id}`), () => toast(T('{name} silindi.', { name: i.name }), {
+    action: { label: T('Geri al'), run: () => act(() => post(`/items/${i.id}/restore`), T('{name} geri geldi.', { name: i.name })) },
   }))
 }
 
@@ -232,13 +240,13 @@ export async function upload(list: File[], meta: { folderId?: ID | null; project
     }
   }
   await refresh().catch(() => {})
-  if (done) toast(done === 1 ? `${list.length === 1 ? list[0]!.name : '1 dosya'} kaydedildi.` : `${done} dosya kaydedildi.`)
+  if (done) toast(list.length === 1 ? T('{name} kaydedildi.', { name: list[0]!.name }) : T('{n} dosya kaydedildi.', { n: done }))
 }
 
 export async function openFile(f: StoredFile) {
   if (native) { native.dosyaAc(f.id, f.name, f.mime); return }
   const r = await act(() => post<{ opened: string }>(`/files/${f.id}/open`))
-  if (r?.opened === 'folder') toast('Çalıştırılabilir dosyalar buradan başlatılmaz, klasöründe gösterildi.')
+  if (r?.opened === 'folder') toast(T('Çalıştırılabilir dosyalar buradan başlatılmaz, klasöründe gösterildi.'))
 }
 export const revealFile = (f: StoredFile) => act(() => post(`/files/${f.id}/reveal`))
 export const shareFile = (f: StoredFile) => native?.dosyaPaylas(f.id, f.name, f.mime)
@@ -251,7 +259,7 @@ export function download(path: string, name: string, mime: string) {
   a.click()
 }
 export const openURL = (url: string) => (native ? native.adresAc(url) : act(() => post('/open-url', { url })))
-export const wantFile = (f: StoredFile) => act(() => post(`/files/${f.id}/want`), 'Dosya bilgisayardan istendi. Bağlıysa birazdan iner.')
+export const wantFile = (f: StoredFile) => act(() => post(`/files/${f.id}/want`), T('Dosya bilgisayardan istendi. Bağlıysa birazdan iner.'))
 
 // ------------------------------------------------------------------ ayarlar
 
@@ -269,7 +277,7 @@ export const refreshLink = (look = false) => get<LinkStatus>(look ? '/link?look=
   const told = (x: LinkStatus | null) => new Set(x?.peers.flatMap(p => p.clamped) ?? [])
   const old = told(link.value), short = [...told(l)].filter(n => !old.has(n))
   link.value = l
-  if (short.length) toast(`${short.join(', ')} iki cihazda da harcanmış, stok yetmediği için 0 oldu. Elindekini sayıp düzelt.`, { tone: 'error' })
+  if (short.length) toast(T('{names} iki cihazda da harcanmış, stok yetmediği için 0 oldu. Elindekini sayıp düzelt.', { names: short.join(', ') }), { tone: 'error' })
 }).catch(() => {})
 
 /** Uygulama açık kaldığı sürece açık duran bağlantı: eşitlemeyle gelen değişiklikleri haber verir. */

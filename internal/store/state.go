@@ -3,6 +3,8 @@ package store
 import (
 	"database/sql"
 	"encoding/json"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 // State arayüzün tek seferde çektiği her şeydir.
@@ -69,7 +71,7 @@ func (s *Store) Setting(key string) string {
 }
 
 func (s *Store) SetSettings(kv map[string]string) error {
-	return s.tx(func(tx *sql.Tx) error {
+	err := s.tx(func(tx *sql.Tx) error {
 		for k, v := range kv {
 			if v == "" {
 				if _, err := tx.Exec(`DELETE FROM settings WHERE key=?`, k); err != nil {
@@ -83,6 +85,10 @@ func (s *Store) SetSettings(kv map[string]string) error {
 		}
 		return nil
 	})
+	if l := kv["lang"]; err == nil && l != "" {
+		dil.Set(l)
+	}
+	return err
 }
 
 // SettingJSON ve SetSettingJSON pencere konumu gibi küçük yapıları saklar.

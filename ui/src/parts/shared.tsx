@@ -1,6 +1,7 @@
 // Android'de başka uygulamadan "Paylaş" ile gelen dosya ve bağlantılar.
 import { useState } from 'preact/hooks'
 import type { ID } from '../api.ts'
+import { folderName, T } from '../dil.ts'
 import { fileIcon, Icon } from '../icons.tsx'
 import { folders, projects, STATUS_ORDER, toast, upload } from '../store.ts'
 import { Btn, Dialog, Field, openDialog } from '../ui.tsx'
@@ -31,17 +32,17 @@ function SharedForm({ list, close }: { list: Shared[]; close: () => void }) {
         const r = await fetch(s.url)
         if (!r.ok) throw new Error(String(r.status))
         got.push(new File([await r.blob()], s.name, { type: s.type }))
-      } catch { toast(`“${s.name}” okunamadı. Dosyayı paylaşan uygulamadan yeniden gönder.`, { tone: 'error' }) }
+      } catch { toast(T('“{name}” okunamadı. Dosyayı paylaşan uygulamadan yeniden gönder.', { name: s.name }), { tone: 'error' }) }
     }
     close()
     upload(got, { projectId, folderId })
   }
   return (
-    <Dialog title={list.length === 1 ? 'Dosyayı kaydet' : `${list.length} dosyayı kaydet`} width={480} onClose={close} footer={<><Btn onClick={close}>Vazgeç</Btn><Btn kind="primary" type="submit" form="shared-form" disabled={busy}>Kaydet</Btn></>}>
+    <Dialog title={list.length === 1 ? T('Dosyayı kaydet') : T('{n} dosyayı kaydet', { n: list.length })} width={480} onClose={close} footer={<><Btn onClick={close}>{T('Vazgeç')}</Btn><Btn kind="primary" type="submit" form="shared-form" disabled={busy}>{T('Kaydet')}</Btn></>}>
       <form id="shared-form" class="form" onSubmit={e => { e.preventDefault(); save() }}>
         <ul class="shared">{list.map(s => <li key={s.url}><Icon name={fileIcon(s.name)} size={20} /><span class="clip">{s.name}</span></li>)}</ul>
-        <Field label="Proje">{id => <select id={id} value={projectId ?? ''} onChange={e => setProject(num(e))}><option value="">Projeye bağlama</option>{[...projects.value].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>
-        <Field label="Klasör">{id => <select id={id} value={folderId ?? ''} onChange={e => setFolder(num(e))}><option value="">Klasörsüz</option>{folders.value.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select>}</Field>
+        <Field label={T('Proje')}>{id => <select id={id} value={projectId ?? ''} onChange={e => setProject(num(e))}><option value="">{T('Projeye bağlama')}</option>{[...projects.value].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}</Field>
+        <Field label={T('Klasör')}>{id => <select id={id} value={folderId ?? ''} onChange={e => setFolder(num(e))}><option value="">{T('Klasörsüz')}</option>{folders.value.map(f => <option key={f.id} value={f.id}>{folderName(f.name)}</option>)}</select>}</Field>
       </form>
     </Dialog>
   )

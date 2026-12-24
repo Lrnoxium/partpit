@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Lrnoxium/partpit/dil"
 )
 
 type Folder struct {
@@ -194,7 +196,7 @@ func (s *Store) AddFile(r io.Reader, in FileInput) (File, error) {
 		}
 		if err := os.Rename(tmp.Name(), filepath.Join(dir, in.Name)); err != nil {
 			os.Remove(dir)
-			return fmt.Errorf("dosya yerine taşınamadı: %w", err)
+			return fmt.Errorf(dil.T("dosya yerine taşınamadı: %w"), err)
 		}
 		out, err = getFile(tx, id)
 		return err
@@ -226,7 +228,7 @@ func (s *Store) FilePath(id int64) (File, string, error) {
 	}
 	p := filepath.Join(s.fileDir(id), f.Name)
 	if _, err := os.Stat(p); err != nil {
-		return f, p, &UserError{Msg: "“" + f.Name + "” veri klasöründe bulunamadı. Taşınmış ya da silinmiş olabilir.", Status: 410}
+		return f, p, &UserError{Msg: fmt.Sprintf(dil.T("“%s” veri klasöründe bulunamadı. Taşınmış ya da silinmiş olabilir."), f.Name), Status: 410}
 	}
 	return f, p, nil
 }

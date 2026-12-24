@@ -3,6 +3,7 @@ import { signal } from '@preact/signals'
 import type { ComponentChildren, JSX, Ref, VNode } from 'preact'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Category, Item, StoredFile } from './api.ts'
+import { T } from './dil.ts'
 import { syncBars } from './bars.ts'
 import { groupOf } from './catalog.ts'
 import { Icon, Symbol, WiredSymbol } from './icons.tsx'
@@ -65,7 +66,7 @@ export function Dialog({ title, onClose, children, footer, width = 560, variant 
         <header class="dialog-head">
           <h2 id={id}>{title}</h2>
           {head}
-          <Btn icon="x" kind="quiet" label="Kapat" onClick={onClose} />
+          <Btn icon="x" kind="quiet" label={T('Kapat')} onClick={onClose} />
         </header>
         <div class="dialog-body">{children}</div>
         {footer && <footer class="dialog-foot">{footer}</footer>}
@@ -84,7 +85,7 @@ function Ask({ title, text, action, danger, checks = [], done }: Parameters<type
   const [on, setOn] = useState<Record<string, boolean>>(Object.fromEntries(checks.map(c => [c.key, !!c.on])))
   return (
     <Dialog title={title} width={460} onClose={() => done(null)} footer={<>
-      <Btn onClick={() => done(null)}>Vazgeç</Btn>
+      <Btn onClick={() => done(null)}>{T('Vazgeç')}</Btn>
       <Btn kind={danger ? 'danger' : 'primary'} data-autofocus onClick={() => done(on)}>{action}</Btn>
     </>}>
       {text && <p class="prose">{text}</p>}
@@ -153,15 +154,15 @@ export function Stepper({ value, max, unit, onChange, label, big }: { value: num
   }
   return (
     <div class={`stepper${big ? ' big' : ''}`} role="group" aria-label={label}>
-      <button type="button" aria-label="Azalt" onClick={() => onChange(Math.max(0, value - 1))}><Icon name={value <= 1 ? 'x' : 'minus'} size={15} stroke={2.2} /></button>
-      <input type="text" inputMode="decimal" aria-label={`${label} miktarı`} value={text} onFocus={e => { setFocus(true); e.currentTarget.select() }} onInput={e => setText(e.currentTarget.value)}
+      <button type="button" aria-label={T('Azalt')} onClick={() => onChange(Math.max(0, value - 1))}><Icon name={value <= 1 ? 'x' : 'minus'} size={15} stroke={2.2} /></button>
+      <input type="text" inputMode="decimal" aria-label={T('{label} miktarı', { label })} value={text} onFocus={e => { setFocus(true); e.currentTarget.select() }} onInput={e => setText(e.currentTarget.value)}
         onBlur={() => { setFocus(false); commit() }}
         onKeyDown={e => {
           if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() }
           if (e.key === 'ArrowUp') { e.preventDefault(); const v = Math.min(max, value + 1); onChange(v); setText(plain(v, 3)) }
           if (e.key === 'ArrowDown') { e.preventDefault(); const v = Math.max(0, value - 1); onChange(v); setText(plain(v, 3)) }
         }} />
-      <button type="button" aria-label="Artır" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}><Icon name="plus" size={15} stroke={2.2} /></button>
+      <button type="button" aria-label={T('Artır')} disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))}><Icon name="plus" size={15} stroke={2.2} /></button>
     </div>
   )
 }
@@ -185,7 +186,7 @@ export function Search({ value, onText, placeholder }: { value: string; onText: 
       <input type="text" data-search aria-label={placeholder} placeholder={placeholder} autocomplete="off" spellcheck={false} value={value} onInput={e => onText(e.currentTarget.value)}
         enterkeyhint="search"
         onKeyDown={e => { if (e.key === 'Escape' && value) { e.preventDefault(); onText('') } if (e.key === 'Enter' && narrow.value) e.currentTarget.blur() }} />
-      {value && <button type="button" aria-label="Aramayı temizle" onClick={() => onText('')}><Icon name="x" size={15} /></button>}
+      {value && <button type="button" aria-label={T('Aramayı temizle')} onClick={() => onText('')}><Icon name="x" size={15} /></button>}
     </div>
   )
 }
@@ -244,13 +245,13 @@ export function Tile({ item, w = 44, h = 44, scale = 1, whole }: { item: Item | 
   const box = { width: `${w}px`, height: `${h}px` }
   if (item?.photoId) return <span class="tile photo" style={box}><img src={thumbUrl(item.photoId)} alt="" loading="lazy" /></span>
   const general = item && photoOf(item)
-  if (general) return <span class={`tile photo${PHOTOS[general][4] === WHITE ? ' white' : ''}`} style={box}><GeneralPhoto photo={general} whole={whole} />{whole && <small class="tile-tag">Genel fotoğraf</small>}</span>
+  if (general) return <span class={`tile photo${PHOTOS[general][4] === WHITE ? ' white' : ''}`} style={box}><GeneralPhoto photo={general} whole={whole} />{whole && <small class="tile-tag">{T('Genel fotoğraf')}</small>}</span>
   return <span class="tile" style={box}><WiredSymbol name={(item && catOf(item)?.icon) ?? 'box'} w={w} h={h} scale={scale} /></span>
 }
 
 export function StockBadge({ item }: { item: Item }) {
-  if (item.qty <= 0) return <span class="badge out">Bitti</span>
-  if (item.minQty > 0 && item.qty <= item.minQty) return <span class="badge low">Azaldı</span>
+  if (item.qty <= 0) return <span class="badge out">{T('Bitti#stok')}</span>
+  if (item.minQty > 0 && item.qty <= item.minQty) return <span class="badge low">{T('Azaldı')}</span>
   return null
 }
 
@@ -287,8 +288,8 @@ export function Toasts() {
             {uploads.value.map(u => (
               <div key={u.id} class={`up${u.error ? ' error' : ''}`}>
                 <span class="clip">{u.error ?? u.name}</span>
-                {u.error ? <button type="button" aria-label="Kapat" onClick={() => { uploads.value = uploads.value.filter(x => x.id !== u.id) }}><Icon name="x" size={15} /></button>
-                  : <progress value={u.ratio} max={1} aria-label={`${u.name} yükleniyor`} />}
+                {u.error ? <button type="button" aria-label={T('Kapat')} onClick={() => { uploads.value = uploads.value.filter(x => x.id !== u.id) }}><Icon name="x" size={15} /></button>
+                  : <progress value={u.ratio} max={1} aria-label={T('{name} yükleniyor', { name: u.name })} />}
               </div>
             ))}
           </div>
@@ -299,7 +300,7 @@ export function Toasts() {
           <Icon name={t.tone === 'error' ? 'alert' : 'check'} size={18} />
           <span>{t.text}</span>
           {t.action && <button type="button" class="act" onClick={() => { dismiss(t.id); t.action!.run() }}>{t.action.label}</button>}
-          <button type="button" class="close" aria-label="Kapat" onClick={() => dismiss(t.id)}><Icon name="x" size={15} /></button>
+          <button type="button" class="close" aria-label={T('Kapat')} onClick={() => dismiss(t.id)}><Icon name="x" size={15} /></button>
         </div>
       ))}
     </div>
@@ -323,7 +324,7 @@ export function DropZone({ onFiles, text, children, class: cls = '' }: { onFiles
         const list = [...(e.dataTransfer?.items ?? [])].filter(i => i.kind === 'file')
         const dirs = list.filter(i => i.webkitGetAsEntry?.()?.isDirectory).length
         const files = list.filter(i => !i.webkitGetAsEntry?.()?.isDirectory).map(i => i.getAsFile()).filter(f => !!f)
-        if (dirs) ask({ title: 'Klasör doğrudan eklenemiyor', text: 'Klasöre Dosya Gezgini’nde sağ tıkla, sıkıştırılmış (zip) klasöre dönüştür ve zip dosyasını buraya bırak.', action: 'Anladım' })
+        if (dirs) ask({ title: T('Klasör doğrudan eklenemiyor'), text: T('Klasöre Dosya Gezgini’nde sağ tıkla, sıkıştırılmış (zip) klasöre dönüştür ve zip dosyasını buraya bırak.'), action: T('Anladım') })
         onFiles(files)
       }}>
       {children}
@@ -347,7 +348,7 @@ export const ready = () => state.value !== null
 /** Malzeme adı; silinmemişse ayrıntısını açan bağlantı. */
 export function ItemLink({ id, name, class: cls = '', children }: { id: number; name?: string; class?: string; children?: ComponentChildren }) {
   const i = allItems.value.get(id)
-  const text = children ?? name ?? i?.name ?? 'Silinmiş malzeme'
+  const text = children ?? name ?? i?.name ?? T('Silinmiş malzeme')
   return i && !i.deleted ? <a class={cls} href={itemHref(id)}>{text}</a> : <span class={cls}>{text}</span>
 }
-export const itemName = (id: number) => allItems.value.get(id)?.name ?? 'Silinmiş malzeme'
+export const itemName = (id: number) => allItems.value.get(id)?.name ?? T('Silinmiş malzeme')

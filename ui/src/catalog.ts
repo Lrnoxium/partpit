@@ -1,6 +1,7 @@
 // Malzeme kataloğu: her hazır kategorinin türleri, tür fotoğrafı ve o türe özgü özellikler.
 // Alan yazımı: "Hücre*: 1S (3,7 V)|2S (7,4 V)". Yıldızlı alanlar malzemenin adına da girer (parantez içi girmez);
 // soru işaretliler yalnızca model seçilmediyse girer.
+import { enKind, enSpec, lang, specValue } from './dil.ts'
 import { fold } from './fmt.ts'
 import type { Photo } from './photos.ts'
 
@@ -41,20 +42,22 @@ const field = (s: string): SpecField => {
   const at = s.indexOf(':'), head = s.slice(0, at)
   return { label: head.replace(/[*?]$/, ''), named: /[*?]$/.test(head), lone: head.endsWith('?'), options: s.slice(at + 1).split('|').map(o => o.trim()).filter(Boolean) }
 }
-const lower = (s: string) => /^\p{Lu}\p{Ll}/u.test(s) && !/^(Li-|Schottky|Bluetooth|Raspberry|Arduino|Power-)/.test(s) ? s[0]!.toLocaleLowerCase('tr') + s.slice(1) : s
+const lower = (s: string, l = 'tr') => /^\p{Lu}\p{Ll}/u.test(s) && !/^(Li-|Schottky|Bluetooth|Raspberry|Arduino|Power-)/.test(s) ? s[0]!.toLocaleLowerCase(l) + s.slice(1) : s
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const rx = (s: string) => (s.trim() ? new RegExp(`(?<![a-z0-9])(?:${s.trim()})`, 'g') : undefined)
 /** " ~ " öncesi ayırt edici sözcükler (model adları da eklenir), sonrası genel sözcüklerdir. */
-function sieve(words: string, fields: SpecField[]) {
-  const [strong = '', weak = ''] = words.split(' ~ ')
+function sieve(id: string, words: string, fields: SpecField[]) {
+  // dil/en.json'daki İngilizce sözcükler de tanınır; ad hangi dilde yazılırsa yazılsın tür bulunur.
+  const both = [enKind(id)?.[2] ?? '', words].map(w => w.split(' ~ ')), join = (i: number) => both.map(w => w[i]?.trim()).filter(Boolean).join('|')
+  const strong = join(0), weak = join(1)
   const models = fields.filter(f => f.label === 'Model').flatMap(f => f.options).map(short).filter(m => m.length > 3 && /\d/.test(m)).map(m => esc(fold(m)).replace(/[ -]/g, '[ -]?') + '(?![0-9])')
-  return { strong: rx([strong.trim(), ...models].filter(Boolean).join('|')), weak: rx(weak) }
+  return { strong: rx([strong, ...models].filter(Boolean).join('|')), weak: rx(weak) }
 }
 
 /** kimlik, etiket, tanıyan sözcükler (fold edilmiş ada bakar), alanlar, seçenekler */
 const k = (id: string, label: string, words: string, fields: string[], o: { photo?: Photo; noun?: string; self?: string } = {}): Omit<Kind, 'base'> =>
-  ({ id, label, noun: o.noun ?? lower(label), photo: o.photo ?? (id as Photo), ...sieve(words, fields.map(field)), fields: fields.map(field), self: o.self })
+  ({ id, label, noun: o.noun ?? lower(label), photo: o.photo ?? (id as Photo), ...sieve(id, words, fields.map(field)), fields: fields.map(field), self: o.self })
 const g = (base: string, photo: Photo, kinds: Omit<Kind, 'base'>[]): Group => ({ base, photo, kinds: kinds.map(x => ({ ...x, base })) })
 
 export const CATALOG: Group[] = [
@@ -170,7 +173,7 @@ export const CATALOG: Group[] = [
     k('aku-kursun', 'Kurşun asit akü', 'aku(?![a-z])|kursun asit|agm', ['Gerilim*: 4 V|6 V|12 V|24 V', 'Kapasite*: 1,3 Ah|4,5 Ah|5 Ah|7 Ah|7,5 Ah|9 Ah|12 Ah|18 Ah|26 Ah|60 Ah|100 Ah', 'Tip: AGM|Jel|Sulu'], { noun: 'akü' }),
     k('adaptor', 'Adaptör', 'adaptor|adapter|sarj aleti|usb-?c sarj', ['Gerilim*: 3,3 V|5 V|6 V|7,5 V|9 V|12 V|15 V|19 V|24 V|Ayarlı', 'Akım*: 0,5 A|1 A|1,5 A|2 A|2,5 A|3 A|4 A|5 A|6 A|10 A', 'Uç: 5,5x2,1 mm|5,5x2,5 mm|USB-C|Micro USB|Uçsuz']),
     k('smps', 'Güç kaynağı (SMPS)', 'smps|guc kaynagi|mean ?well|anahtarlamali|hlk|ac-?dc|psu(?![a-z])', ['Gerilim*: 3,3 V|5 V|12 V|15 V|24 V|36 V|48 V', 'Akım*: 0,6 A|1 A|2 A|3 A|5 A|10 A|12,5 A|15 A|20 A|30 A|60 A', 'Tip: Metal kasa|Açık kart|Modül (HLK)|Laboratuvar'], { noun: 'güç kaynağı' }),
-    k('dcdc', 'DC-DC dönüştürücü', 'dc-?dc|lm2596|mp1584|xl\\d{4}|mt3608|buck|boost|step-?(down|up)|u?bec(?![a-z])|donusturucu ~ regulator', ['Tip*: Düşürücü (buck)|Yükseltici (boost)|Düşürücü-yükseltici|İzole', 'Model*: LM2596|MP1584|MT3608|XL4015|XL4016|XL6009|XL6019|Mini560|UBEC', 'Çıkış: 3,3 V|5 V|9 V|12 V|Ayarlı', 'Akım: 1 A|2 A|3 A|5 A|8 A|10 A|15 A'], { noun: 'dönüştürücü' }),
+    k('dcdc', 'DC-DC dönüştürücü', 'dc-?dc|lm2596|mp1584|xl\\d{4}|mt3608|buck|boost|step-?(down|up)|u?bec(?![a-z])|donusturucu ~ regulator', ['Tip*: Düşürücü (buck)|Yükseltici (boost)|Düşürücü-yükseltici|İzole (galvanik)', 'Model*: LM2596|MP1584|MT3608|XL4015|XL4016|XL6009|XL6019|Mini560|UBEC', 'Çıkış: 3,3 V|5 V|9 V|12 V|Ayarlı', 'Akım: 1 A|2 A|3 A|5 A|8 A|10 A|15 A'], { noun: 'dönüştürücü' }),
     k('sarj-modulu', 'Şarj modülü', 'tp4056|sarj (modul|devre)|imax|ip23|charger|usb-?pd|tetik', ['Model*: TP4056|TP5100|IP2312|IP2326|CN3791 (güneş paneli)|MAX1555|iMAX B6', 'Hücre: 1S|2S|3S|4S|1-6S', 'Akım: 0,5 A|1 A|2 A|3 A', 'Giriş: USB-C|Micro USB|Lehim ucu', 'Koruma: Var|Yok']),
     k('bms', 'BMS (pil koruma)', 'bms|pil koruma|balans', ['Hücre*: 1S|2S|3S|4S|5S|6S|7S|8S|10S|13S|14S|16S', 'Akım*: 3 A|8 A|10 A|15 A|20 A|25 A|30 A|40 A|60 A|100 A', 'Kimya: Li-ion / LiPo|LiFePO4', 'Balans: Var|Yok'], { noun: 'BMS' }),
     k('gunes-paneli', 'Güneş paneli', 'gunes pan\\w*|solar ~ gunes', ['Gerilim*: 0,5 V|2 V|5 V|6 V|9 V|12 V|18 V|24 V', 'Güç*: 0,5 W|1 W|2 W|3 W|5 W|10 W|20 W|50 W|100 W', 'Tip: Monokristal|Polikristal|Esnek']),
@@ -238,6 +241,10 @@ export const CATALOG: Group[] = [
   ]),
 ]
 
+/** Türün seçili dildeki adı ve malzeme adında kullanılan sözcüğü. */
+export const kindLabel = (k: Kind) => (lang.value === 'en' && enKind(k.id)?.[0]) || k.label
+const kindNoun = (k: Kind) => (lang.value === 'en' && (enKind(k.id)?.[1] || lower(kindLabel(k), 'en'))) || k.noun
+
 export const KINDS = new Map(CATALOG.flatMap(x => x.kinds).map(x => [x.id, x]))
 const GROUPS = new Map(CATALOG.map(x => [x.base, x]))
 export const groupOf = (base: string | undefined) => (base ? GROUPS.get(base) : undefined)
@@ -256,17 +263,18 @@ export function guess(name: string, base?: string): Kind | undefined {
   return best
 }
 
-const UNIT = /(\d) (?=(?:[munpkg]?(?:f|h|w|a|v|g|m|b|ohm|hz|ah|bit)|cm|inc|kv|pin|kanal|yol|hane|delik|°c)(?![a-z]))/g
-const tight = (s: string) => fold(s).replace(UNIT, '$1').replace(/(\d)[.](?=\d)/g, '$1,')
+const UNIT = /(\d) (?=(?:[munpkg]?(?:f|h|w|a|v|g|m|b|ohm|hz|ah|bit)|cm|inch?|kv|pin|kanal|yol|hane|delik|rpm|°c)(?![a-z]))/g
+const COUNT = /(\d)[ -](?=(?:pin|channel|way|digit|hole|blade|tooth|inch)(?![a-z]))/g
+const tight = (s: string) => fold(s).replace(UNIT, '$1').replace(COUNT, '$1').replace(/(\d)[.](?=\d)/g, '$1,')
 /** "4S 1500mAh lipo" -> Hücre 4S (14,8 V), Kapasite 1500 mAh. Aynı metin iki alana yazılmaz. */
 export function readSpecs(kind: Kind, name: string): Record<string, string> {
   let s = tight(name)
   const out: Record<string, string> = {}
   for (const f of kind.fields) {
     let hit = '', text = ''
-    for (const o of f.options) {
-      const t = tight(short(o))
-      if (f.label !== kind.self && fold(kind.noun).includes(t)) continue
+    for (const o of f.options) for (const [v, noun] of [[o, kind.noun], [enSpec(o, f.label), enKind(kind.id)?.[1] || enKind(kind.id)?.[0] || '']] as const) {
+      const t = tight(short(v))
+      if (f.label !== kind.self && fold(noun).includes(t)) continue
       if (t.length < 2 || t.length <= text.length) continue
       if (new RegExp(`(?<![a-z0-9,./-])${esc(t)}(?![a-z0-9²]|[,./-]\\d)`).test(s)) { hit = o; text = t }
     }
@@ -276,19 +284,23 @@ export function readSpecs(kind: Kind, name: string): Record<string, string> {
 }
 
 const PROPER = /^(Kapton|Wago|Molex|Walksnail|Crossfire|Futaba|Tamiya|Anderson|Panasonic)/
-const words = (f: SpecField, v: string) => /^(Model|Marka|Protokol|Seri|Kılıf|Sürüm)$/.test(f.label) || PROPER.test(v) ? v : lower(v)
+const words = (f: SpecField, v: string) => /^(Model|Marka|Protokol|Seri|Kılıf|Sürüm)$/.test(f.label) || PROPER.test(v) ? v : lower(v, lang.value)
+const shown = (f: SpecField, v: string) => words(f, short(specValue(v.trim(), f.label)))
 
 /** Özelliklerden ad: "4S 1500 mAh 100C LiPo pil" */
 export function buildName(kind: Kind, specs: Record<string, string>): string {
   const has = (l: string) => !!specs[l]?.trim()
   const on = kind.fields.filter(f => f.named && has(f.label) && !(f.lone && has('Model')) && f.label !== kind.self && !/^(yok|tekli|standart|takım)(?!\p{L})/iu.test(specs[f.label]!))
-  const vals = on.map(f => words(f, short(specs[f.label]!.trim()))).join(' ')
-  const self = kind.self && has(kind.self) ? lower(short(specs[kind.self]!.trim())) : ''
-  const noun = self || kind.noun
+  const vals = on.map(f => shown(f, specs[f.label]!)).join(' ')
+  const self = kind.self && has(kind.self) ? lower(short(specValue(specs[kind.self]!.trim(), kind.self)), lang.value) : ''
+  const noun = self || kindNoun(kind)
+  // İngilizcede sözcük sırası farklı olan türler: "WS2812B LED strip"
+  const order = lang.value === 'en' ? enKind(kind.id)?.[3] : undefined
   // Kartlarda marka önce gelir: "ESP32 DevKit V1", "Raspberry Pi 4 Model B 4 GB"
-  const all = /^(Arduino|Raspberry Pi|ESP32|ESP8266|STM32)$/.test(noun)
+  const all = order ? order.replace(/\{([^}]+)\}/g, (_, l: string) => { const f = on.find(x => x.label === l); return f ? shown(f, specs[l]!) : '' }).replace(/ +/g, ' ')
+    : /^(Arduino|Raspberry Pi|ESP32|ESP8266|STM32)$/.test(noun)
     ? (/^(ESP|WROOM|WROVER|RP2)/.test(vals) ? vals : `${noun} ${vals}`)
     : fold(vals).split(' ').includes(fold(noun)) ? vals : `${vals} ${noun}`
   const t = all.trim()
-  return t && t[0]!.toLocaleUpperCase('tr') + t.slice(1)
+  return t && t[0]!.toLocaleUpperCase(lang.value) + t.slice(1)
 }

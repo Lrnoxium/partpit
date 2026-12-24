@@ -1,8 +1,9 @@
 import { render } from 'preact'
 import { useEffect } from 'preact/hooks'
+import { K, T } from './dil.ts'
 import { bootError, cart, errText, goBack, href, keepAlive, link, linkPeers, narrow, onPhone, refresh, resetTrail, route, shownItem, state, toast } from './store.ts'
 import type { Page } from './store.ts'
-import { startTheme } from './theme.ts'
+import { firstLocale, startTheme } from './theme.ts'
 import { Icon } from './icons.tsx'
 import type { IconName } from './icons.tsx'
 import { Btn, Dialogs, Empty, Toasts } from './ui.tsx'
@@ -17,19 +18,20 @@ import { ItemSheet } from './parts/itemsheet.tsx'
 import { receiveShared, receiveText } from './parts/shared.tsx'
 
 const NAV: { page: Page; label: string; icon: IconName }[] = [
-  { page: 'ozet', label: 'Özet', icon: 'home' },
-  { page: 'malzemeler', label: 'Malzemeler', icon: 'packages' },
-  { page: 'sepet', label: 'Sepet', icon: 'basket' },
-  { page: 'projeler', label: 'Projeler', icon: 'project' },
-  { page: 'dosyalar', label: 'Dosyalar', icon: 'folder' },
-  { page: 'hareketler', label: 'Hareketler', icon: 'history' },
+  { page: 'ozet', label: K('Özet'), icon: 'home' },
+  { page: 'malzemeler', label: K('Malzemeler'), icon: 'packages' },
+  { page: 'sepet', label: K('Sepet'), icon: 'basket' },
+  { page: 'projeler', label: K('Projeler'), icon: 'project' },
+  { page: 'dosyalar', label: K('Dosyalar'), icon: 'folder' },
+  { page: 'hareketler', label: K('Hareketler'), icon: 'history' },
 ]
+const SETTINGS: (typeof NAV)[number] = { page: 'ayarlar', label: K('Ayarlar'), icon: 'settings' }
 
 function NavLink({ page, label, icon }: (typeof NAV)[number]) {
   const n = page === 'sepet' ? cart.value.length : 0
   return (
-    <a href={href(page)} aria-current={route.value.page === page ? 'page' : undefined} title={label}>
-      <Icon name={icon} size={20} /><span>{label}</span>{n > 0 && <b class="pill" aria-label={`${n} çeşit`}>{n}</b>}
+    <a href={href(page)} aria-current={route.value.page === page ? 'page' : undefined} title={T(label)}>
+      <Icon name={icon} size={20} /><span>{T(label)}</span>{n > 0 && <b class="pill" aria-label={T('{n} çeşit', { n })}>{n}</b>}
     </a>
   )
 }
@@ -38,10 +40,10 @@ function NavLink({ page, label, icon }: (typeof NAV)[number]) {
 function Tabs() {
   const at = route.value.page === 'hareketler' || route.value.page === 'ayarlar' ? 'ozet' : route.value.page
   return (
-    <nav class="tabs" aria-label="Ana menü">
+    <nav class="tabs" aria-label={T('Ana menü')}>
       {NAV.slice(0, 5).map(({ page, label, icon }) => {
         const n = page === 'sepet' ? cart.value.length : 0
-        return <a key={page} href={href(page)} aria-current={at === page ? 'page' : undefined} onClick={resetTrail}><i><Icon name={icon} size={23} />{n > 0 && <b class="pill" aria-label={`${n} çeşit`}>{n}</b>}</i><span>{label}</span></a>
+        return <a key={page} href={href(page)} aria-current={at === page ? 'page' : undefined} onClick={resetTrail}><i><Icon name={icon} size={23} />{n > 0 && <b class="pill" aria-label={T('{n} çeşit', { n })}>{n}</b>}</i><span>{T(label)}</span></a>
       })}
     </nav>
   )
@@ -50,22 +52,22 @@ function Tabs() {
 /** Bilgisayarda kenar menüsünün altında bağlı telefonun durumu. */
 function LinkNote() {
   if (!linkPeers.value.length) return null
-  const on = linkPeers.value.some(p => p.online), text = link.value?.busy ? 'Eşitleniyor' : on ? 'Telefon bağlı' : 'Telefon uzakta'
+  const on = linkPeers.value.some(p => p.online), text = link.value?.busy ? T('Eşitleniyor') : on ? T('Telefon bağlı') : T('Telefon uzakta')
   return <a href={href('ayarlar')} class={`linked${on ? '' : ' off'}`} title={text}><Icon name={link.value?.busy ? 'sync' : 'phone'} size={20} /><span>{text}</span></a>
 }
 
 function App() {
   const { page, id } = route.value
   useEffect(() => { document.querySelector('main')?.scrollTo(0, 0) }, [page, id])
-  if (bootError.value) return <main class="lone"><Empty icon="alert" title="Kayıtlar okunamadı" text={bootError.value}><Btn kind="primary" onClick={boot}>Yeniden dene</Btn></Empty></main>
+  if (bootError.value) return <main class="lone"><Empty icon="alert" title={T('Kayıtlar okunamadı')} text={bootError.value}><Btn kind="primary" onClick={boot}>{T('Yeniden dene')}</Btn></Empty></main>
   if (!state.value) return null
   const item = shownItem.value
   return (
     <div class="shell">
       {!narrow.value && <aside class="nav">
         <a class="brand" href={href('ozet')}><img src="/icon.svg" width="34" height="34" alt="" /><span>Partpit</span></a>
-        <nav aria-label="Ana menü">{NAV.map(n => <NavLink key={n.page} {...n} />)}</nav>
-        <nav class="nav-foot" aria-label="Uygulama">{!onPhone.value && <LinkNote />}<NavLink page="ayarlar" label="Ayarlar" icon="settings" /></nav>
+        <nav aria-label={T('Ana menü')}>{NAV.map(n => <NavLink key={n.page} {...n} />)}</nav>
+        <nav class="nav-foot" aria-label={T('Uygulama')}>{!onPhone.value && <LinkNote />}<NavLink {...SETTINGS} /></nav>
       </aside>}
       <main id="main" tabIndex={-1} class={`p-${page}`}>
         <div class="page">
@@ -90,6 +92,7 @@ async function boot() {
   try {
     await refresh()
     bootError.value = ''
+    await firstLocale()
   } catch (e) { bootError.value = errText(e) }
 }
 

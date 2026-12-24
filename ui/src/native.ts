@@ -7,6 +7,8 @@ export interface Native {
   indir(yol: string, ad: string, tur: string): void
   /** Durum ve gezinme çubuklarının rengi. taban: pencere açık değil, bir sonraki açılış da bu renkle başlasın. */
   cerceve(ust: string, alt: string, taban: boolean): void
+  /** Android'in kendi uyarıları da seçili dilde olsun. */
+  dil?(kod: string): void
   /** Telefon koyu temada mı? */
   koyu(): boolean
   /** Ekran kapanmasın (kod gösterilirken). */

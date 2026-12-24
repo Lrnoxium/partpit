@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/Lrnoxium/partpit/internal/api"
 	"github.com/Lrnoxium/partpit/internal/link"
 	"github.com/Lrnoxium/partpit/internal/shell"
@@ -29,7 +30,7 @@ import (
 	"github.com/Lrnoxium/partpit/ui"
 )
 
-var version = "1.3.0"
+var version = "1.4.0"
 
 // exe'nin yanında bu klasörlerden biri varsa veriler orada tutulur (USB bellek için).
 // Partpit'in adı 1.2'ye kadar Atölyem'di; eski klasör, veri yolu ve kimlikler kayıtlar kaybolmasın diye tanınmaya devam eder.
@@ -45,7 +46,9 @@ func main() {
 	device := flag.String("ad", "", "diğer cihazda görünecek ad")
 	zone := flag.String("saat", "", "saat dilimi (Android bunu programa kendiliğinden bildirmez)")
 	linkPort := flag.Int("eslesme-kapisi", 0, "deneme: eşitleme bağlantı noktası")
+	language := flag.String("dil", shell.Language(), "ayarlarda dil seçilene kadar kullanılacak dil (tr, en)")
 	flag.Parse()
+	dil.Set(*language)
 	if *zone != "" {
 		if l, err := time.LoadLocation(*zone); err == nil {
 			time.Local = l
@@ -57,10 +60,10 @@ func main() {
 
 	dir, err := dataDir(*dataFlag)
 	if err != nil {
-		fatal("Veri klasörü bulunamadı.", err)
+		fatal(dil.T("Veri klasörü bulunamadı."), err)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		fatal("Veri klasörü oluşturulamadı:\n"+dir, err)
+		fatal(fmt.Sprintf(dil.T("Veri klasörü oluşturulamadı:\n%s"), dir), err)
 	}
 	sum := sha256.Sum256([]byte(strings.ToLower(dir)))
 	class := "AtolyemPencere-" /* eski ad: 1.2 ve öncesiyle aynı anda açılmasın */ + hex.EncodeToString(sum[:4])
@@ -85,11 +88,11 @@ func main() {
 
 	st, err := store.Open(dir)
 	if err != nil {
-		fatal("Kayıtlar açılamadı.\n\nVeri klasörü: "+dir+"\nGünlük yedekler bu klasördeki “yedekler” klasöründe duruyor.", err)
+		fatal(fmt.Sprintf(dil.T("Kayıtlar açılamadı.\n\nVeri klasörü: %s\nGünlük yedekler bu klasördeki “yedekler” klasöründe duruyor."), dir), err)
 	}
 	defer st.Close()
 	if err := st.SetSide(*phone); err != nil {
-		fatal("Kayıtlar açılamadı.", err)
+		fatal(dil.T("Kayıtlar açılamadı."), err)
 	}
 	go keepBackups(st)
 
@@ -127,7 +130,7 @@ func main() {
 
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
-		fatal("Uygulama başlatılamadı.", err)
+		fatal(dil.T("Uygulama başlatılamadı."), err)
 	}
 	url := srv.StartURL(ln.Addr().String())
 	hs := &http.Server{Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second, ErrorLog: log.Default()}
@@ -161,7 +164,7 @@ func main() {
 	os.WriteFile(addrFile, []byte(url), 0o600)
 	defer os.Remove(addrFile)
 	if err := shell.AppWindow(url, shell.CacheDir("Edge")); err != nil {
-		fatal("Uygulama penceresi açılamadı. Microsoft Edge ya da WebView2 kurulu olmalı.", err)
+		fatal(dil.T("Uygulama penceresi açılamadı. Microsoft Edge ya da WebView2 kurulu olmalı."), err)
 	}
 	waitBrowser(srv)
 }

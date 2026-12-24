@@ -59,7 +59,7 @@ final class Core {
         dir.mkdirs();
         ProcessBuilder b = new ProcessBuilder(
                 new File(app.getApplicationInfo().nativeLibraryDir, "libpartpit.so").getPath(),
-                "-sunucu", "-telefon", "-veri", dir.getPath(), "-ad", deviceName(), "-saat", TimeZone.getDefault().getID());
+                "-sunucu", "-telefon", "-veri", dir.getPath(), "-ad", deviceName(), "-saat", TimeZone.getDefault().getID(), "-dil", Dil.code());
         b.directory(dir);
         b.environment().put("TMPDIR", cache.getPath());
         b.environment().put("HOME", dir.getPath());
@@ -67,7 +67,7 @@ final class Core {
         try {
             p = b.start();
         } catch (IOException e) {
-            notifyFailed("Çekirdek başlatılamadı: " + e.getMessage());
+            notifyFailed(Dil.t("Çekirdek başlatılamadı: ", "The core couldn’t start: ") + e.getMessage());
             return;
         }
         process = p;
@@ -111,7 +111,7 @@ final class Core {
                     if (was) {
                         notifyStopped();
                     } else {
-                        StringBuilder log = new StringBuilder("Çıkış kodu " + code + "\n");
+                        StringBuilder log = new StringBuilder(Dil.t("Çıkış kodu ", "Exit code ") + code + "\n");
                         synchronized (tail) { for (String s : tail) log.append(s).append('\n'); }
                         notifyFailed(log.toString());
                     }
@@ -149,7 +149,7 @@ final class Core {
         String n = null;
         try { n = Settings.Global.getString(app.getContentResolver(), "device_name"); } catch (RuntimeException ignored) { }
         if (n == null || n.trim().isEmpty()) {
-            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER, model = Build.MODEL == null ? "Telefon" : Build.MODEL;
+            String maker = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER, model = Build.MODEL == null ? Dil.t("Telefon", "Phone") : Build.MODEL;
             n = model.toLowerCase().startsWith(maker.toLowerCase()) ? model : maker + " " + model;
         }
         n = n.trim();

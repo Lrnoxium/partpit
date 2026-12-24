@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { get } from '../api.ts'
 import type { Kind, Movement } from '../api.ts'
+import { K, noteText, T, Tx, unitName } from '../dil.ts'
 import { addDays, dayLong, isoDay, matches, money, signed, time, unitMoney } from '../fmt.ts'
 import { Icon } from '../icons.tsx'
 import { allItems, errText, go, href, narrow, projectById, projects, route, state, toast } from '../store.ts'
 import { Btn, Empty, ItemLink, Search } from '../ui.tsx'
 import { isPriceFix, KIND, KindTag, MovementList, ProjectLink } from '../parts/movements.tsx'
 
-const RANGES = [['30', 'Son 30 gün'], ['ay', 'Bu ay'], ['yil', 'Bu yıl'], ['', 'Tüm zamanlar']] as const
+const RANGES = [['30', K('Son 30 gün')], ['ay', K('Bu ay')], ['yil', K('Bu yıl')], ['', K('Tüm zamanlar')]] as const
 const from = (r: string) => (r === '30' ? addDays(isoDay(), -29) : r === 'ay' ? isoDay().slice(0, 8) + '01' : r === 'yil' ? isoDay().slice(0, 5) + '01-01' : '')
 
 export function MovementsPage() {
@@ -52,28 +53,28 @@ export function MovementsPage() {
   const only = itemId ? allItems.value.get(itemId)?.name : undefined
   return (
     <>
-      {narrow.value && <a class="back" href={href('ozet')}>Özet</a>}
+      {narrow.value && <a class="back" href={href('ozet')}>{T('Özet')}</a>}
       <header class="page-head">
-        <h1>Hareketler</h1>
-        <Search value={q} onText={setQ} placeholder={narrow.value ? 'Hareketlerde ara' : 'Malzeme, proje veya not ara'} />
+        <h1>{T('Hareketler')}</h1>
+        <Search value={q} onText={setQ} placeholder={narrow.value ? T('Hareketlerde ara') : T('Malzeme, proje veya not ara')} />
       </header>
       <div class="filters">
-        <select aria-label="Tarih aralığı" value={range} onChange={e => setRange(e.currentTarget.value)}>{RANGES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <select aria-label="İşlem türü" value={kind} onChange={e => setKind(e.currentTarget.value as Kind)}>
-          <option value="">Tüm işlemler</option>
-          {(Object.keys(KIND) as Kind[]).map(k => <option key={k} value={k}>{KIND[k].label}</option>)}
+        <select aria-label={T('Tarih aralığı')} value={range} onChange={e => setRange(e.currentTarget.value)}>{RANGES.map(([v, l]) => <option key={v} value={v}>{T(l)}</option>)}</select>
+        <select aria-label={T('İşlem türü')} value={kind} onChange={e => setKind(e.currentTarget.value as Kind)}>
+          <option value="">{T('Tüm işlemler')}</option>
+          {(Object.keys(KIND) as Kind[]).map(k => <option key={k} value={k}>{T(KIND[k].label)}</option>)}
         </select>
-        <select aria-label="Proje" value={projectId || ''} onChange={e => { const v = e.currentTarget.value; go('hareketler', null, v ? { proje: v } : undefined) }}>
-          <option value="">Tüm projeler</option>
+        <select aria-label={T('Proje')} value={projectId || ''} onChange={e => { const v = e.currentTarget.value; go('hareketler', null, v ? { proje: v } : undefined) }}>
+          <option value="">{T('Tüm projeler')}</option>
           {projects.value.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         {only && <button type="button" class="chip" aria-pressed="true" onClick={() => go('hareketler')}>{only}<Icon name="x" size={14} /></button>}
         <span class="grow" />
-        {shown.length > 0 && <p class="sums"><span>Alınan <b>{money(sum.bought)}</b></span><i /><span>Projelerde harcanan <b>{money(sum.spent)}</b></span></p>}
+        {shown.length > 0 && <p class="sums"><span>{Tx('Alınan <b>{total}</b>', { total: money(sum.bought) })}</span><i /><span>{Tx('Projelerde harcanan <b>{total}</b>', { total: money(sum.spent) })}</span></p>}
       </div>
       {list && shown.length === 0 && (
-        <Empty icon="history" title={q || kind || range || itemId || projectId ? 'Bu süzgeçte hareket yok' : 'Henüz stok hareketi yok'} text="Malzeme eklediğinde, projede harcadığında ya da iade ettiğinde burada tarihiyle görünür.">
-          {(q || kind || range || itemId || projectId) ? <Btn onClick={() => { setQ(''); setKind(''); setRange(''); go('hareketler') }}>Tüm hareketleri göster</Btn> : null}
+        <Empty icon="history" title={q || kind || range || itemId || projectId ? T('Bu süzgeçte hareket yok') : T('Henüz stok hareketi yok')} text={T('Malzeme eklediğinde, projede harcadığında ya da iade ettiğinde burada tarihiyle görünür.')}>
+          {(q || kind || range || itemId || projectId) ? <Btn onClick={() => { setQ(''); setKind(''); setRange(''); go('hareketler') }}>{T('Tüm hareketleri göster')}</Btn> : null}
         </Empty>
       )}
       {shown.length > 0 && narrow.value && days.map(d => (
@@ -82,7 +83,7 @@ export function MovementsPage() {
       {shown.length > 0 && !narrow.value && (
         <div class="table-wrap">
           <table class="table log">
-            <thead><tr><th>Saat</th><th>İşlem</th><th class="c-name">Malzeme</th><th class="num">Miktar</th><th class="num">Birim fiyat</th><th class="num">Tutar</th><th>Proje</th><th>Not</th></tr></thead>
+            <thead><tr><th>{T('Saat')}</th><th>{T('İşlem')}</th><th class="c-name">{T('Malzeme')}</th><th class="num">{T('Miktar')}</th><th class="num">{T('Birim fiyat')}</th><th class="num">{T('Tutar')}</th><th>{T('Proje')}</th><th>{T('Not')}</th></tr></thead>
             {days.map(d => (
               <tbody key={d.day}>
                 <tr class="day"><th colSpan={8} scope="rowgroup">{dayLong(d.day)}</th></tr>
@@ -91,11 +92,11 @@ export function MovementsPage() {
                     <td class="muted">{time(m.at)}</td>
                     <td><KindTag m={m} /></td>
                     <td class="c-name"><ItemLink class="strong" id={m.itemId} name={m.itemName} /></td>
-                    <td class="num">{isPriceFix(m) ? '' : <><b>{signed(m.qty)}</b> <span class="unit">{m.unit}</span></>}</td>
+                    <td class="num">{isPriceFix(m) ? '' : <><b>{signed(m.qty)}</b> <span class="unit">{unitName(m.unit)}</span></>}</td>
                     <td class="num">{unitMoney(m.unitPrice)}</td>
                     <td class="num">{isPriceFix(m) ? '' : money(Math.abs(m.qty * m.unitPrice))}</td>
                     <td>{m.projectId && projectById.value.has(m.projectId) || m.projectName ? <ProjectLink m={m} /> : ''}</td>
-                    <td class="muted">{m.note}</td>
+                    <td class="muted">{noteText(m.note)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -103,7 +104,7 @@ export function MovementsPage() {
           </table>
         </div>
       )}
-      {shown.length > limit && <div class="more"><Btn onClick={() => setLimit(limit + 300)}>Daha eskileri göster</Btn></div>}
+      {shown.length > limit && <div class="more"><Btn onClick={() => setLimit(limit + 300)}>{T('Daha eskileri göster')}</Btn></div>}
     </>
   )
 }

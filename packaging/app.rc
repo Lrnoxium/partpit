@@ -2,8 +2,8 @@
 1 ICON "build/partpit.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 1,3,0,0
-PRODUCTVERSION 1,3,0,0
+FILEVERSION 1,4,0,0
+PRODUCTVERSION 1,4,0,0
 FILEFLAGSMASK 0x3f
 FILEFLAGS 0
 FILEOS 0x40004
@@ -16,12 +16,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Partpit"
       VALUE "FileDescription", "Partpit"
-      VALUE "FileVersion", "1.3.0"
+      VALUE "FileVersion", "1.4.0"
       VALUE "InternalName", "Partpit"
       VALUE "OriginalFilename", "Partpit.exe"
       VALUE "ProductName", "Partpit"
-      VALUE "ProductVersion", "1.3.0"
-      VALUE "Comments", "Elektronik malzeme, proje ve dosya takibi"
+      VALUE "ProductVersion", "1.4.0"
+      VALUE "Comments", "Elektronik malzeme, proje ve dosya takibi / Electronics parts, project and file tracker"
     END
   END
   BLOCK "VarFileInfo"

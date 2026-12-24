@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Lrnoxium/partpit/dil"
 	"github.com/Lrnoxium/partpit/internal/store"
 )
 
@@ -277,7 +278,7 @@ func (m *Manager) setProgress(busy bool, p *Progress) {
 }
 
 func userErr(format string, a ...any) error {
-	return &store.UserError{Msg: fmt.Sprintf(format, a...), Status: 409}
+	return &store.UserError{Msg: fmt.Sprintf(dil.T(format), a...), Status: 409}
 }
 
 // ---------------------------------------------------------------- ağ yardımcıları

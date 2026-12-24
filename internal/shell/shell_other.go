@@ -20,4 +20,5 @@ func (Shell) Trash(path string) error  { log.Println("SHELL trash", path); retur
 func Alert(title, text string)         { fmt.Fprintln(os.Stderr, title+": "+text) }
 func AppWindow(url, _ string) error    { fmt.Println(url); return nil }
 func DefaultDataDir() (string, error)  { return filepath.Join(os.TempDir(), "partpit-veri"), nil }
+func Language() string                 { return "tr" }
 func CacheDir(name string) string      { return filepath.Join(os.TempDir(), "partpit-pencere", name) }
